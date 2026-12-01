@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Inline textarea regression</title></head><body data-status="pending"><div id="host" style="width:640px"></div><pre id="results"></pre><script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+const create=await loader.get('ui.inline.textarea'),text=await loader.get('ui.inline.text');
+const h=document.querySelector('#host'),out=document.querySelector('#results');let api;
+const assert=(v,m)=>{if(!v)throw Error(m);out.textContent+=`PASS ${m}\n`;};
+const tick=()=>new Promise(r=>setTimeout(r,20));
+const key=(el,k,extra={})=>{const e=new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...extra});el.dispatchEvent(e);return e;};
+const input=()=>h.querySelector('textarea');const actions=()=>h.querySelector('.ui-inline-actions');
+try{
+ let calls=0,resolve,reject;api=create(h,{label:'Details',value:'One\nTwo',rows:5,required:true,onSave:()=>{calls++;return new Promise((r,j)=>{resolve=r;reject=j;});}});
+ assert(getComputedStyle(h.querySelector('.ui-inline-view')).whiteSpace==='pre-wrap','view preserves line breaks');
+ api.edit();assert(input().rows===5&&input().value==='One\nTwo'&&input().getAttribute('aria-label')==='Details','native textarea rows value and accessible label');
+ assert(document.activeElement===input(),'edit focuses textarea');
+ for(const width of [640,180]){h.style.width=`${width}px`;assert(Math.abs(input().getBoundingClientRect().width-h.getBoundingClientRect().width)<2,'textarea fills container '+width);assert(h.contains(actions())&&actions().getBoundingClientRect().right<=h.getBoundingClientRect().right+1,'actions stay inside '+width);}
+ assert(!key(input(),'Enter').defaultPrevented&&calls===0,'Enter remains native newline');
+ assert(!key(input(),'Enter',{ctrlKey:true,isComposing:true}).defaultPrevented&&calls===0,'composition does not save');
+ input().value='';await api.save();assert(calls===0&&api.getState().state==='error'&&input().getAttribute('aria-invalid')==='true'&&document.getElementById(input().getAttribute('aria-describedby')).textContent.includes('Details'),'validation before busy/save with associated error');
+ input().value='Draft\nRetained';input().dispatchEvent(new Event('input'));await tick();assert(!input().hasAttribute('aria-invalid'),'correction clears stale error');
+ key(input(),'Enter',{ctrlKey:true});assert(calls===1&&api.getState().state==='saving'&&h.querySelector('[aria-label=Save]').disabled&&api.cancel()===false,'keyboard save busy and uncancellable');
+ assert(await api.save()===false&&calls===1,'duplicate save prevented');reject(Error('Permission changed. Reload before saving.'));await tick();
+ assert(api.getState().state==='error'&&input().value==='Draft\nRetained'&&h.querySelector('[role=alert]').textContent.includes('Reload'),'async error retains draft');await tick();assert(calls===1,'no automatic retry');
+ const pending=api.save();resolve();assert(await pending&&api.getValue()==='Draft\nRetained'&&document.activeElement===h.querySelector('.ui-inline-view'),'confirmed save preserves lines and restores focus');
+ api.edit();input().value='Discard';key(input(),'Escape');assert(!api.getState().active&&api.getValue()==='Draft\nRetained','Escape cancels draft');
+ api.edit();h.querySelector('[aria-label=Cancel]').click();assert(!api.getState().active,'Cancel button');
+ api.update({rows:3,multiline:false});api.edit();assert(input().rows===3,'preset remains textarea on update');
+ const stale=api.save();api.update({value:'New context'});resolve();assert(!await stale&&api.getValue()==='New context','context update ignores late save');
+ api.edit();const late=api.save();api.destroy();resolve();assert(!await late&&!h.childNodes.length,'destroy ignores late save and removes editor');
+ api=text(h,{value:'Legacy'});api.edit();assert(h.querySelector('input')&&!input(),'legacy single-line stays input');api.destroy();
+ api=text(h,{value:'Legacy\nText',multiline:true,rows:4});api.edit();assert(input().rows===4,'legacy multiline supports rows');api.destroy();
+ document.body.dataset.status='pass';out.textContent+='PASS inline textarea regression';
+}catch(e){document.body.dataset.status='fail';out.textContent+='FAIL '+e.stack;}
+</script></body></html>

@@ -7,12 +7,15 @@ import { createDatepicker } from "./ui.datepicker.js?v=0.21.204";
 import { parseCivil } from "./ui.datepicker.civil.js?v=0.21.191";
 
 export const createInlineText = (host, options = {}) => createInline(host, options, "text");
+export const createInlineTextarea = (host, options = {}) => createInline(host, { rows: 6, ...options }, "textarea");
 export const createInlineSelect = (host, options = {}) => createInline(host, options, "select");
 export const createInlineDate = (host, options = {}) => createInline(host, options, "date");
 
 function createInline(host, options, kind) {
   if (!host?.appendChild) throw new TypeError("Inline editor requires a host element.");
   let opts = { label: "Value", value: null, placeholder: "Not set", valueMode: "wall-clock", showTime: false, actionsPlacement: "below", ...options };
+  const isText = kind === "text" || kind === "textarea";
+  const multiline = () => kind === "textarea" || Boolean(opts.multiline);
   let value = opts.value, draft = value, phase = "view", error = "", destroyed = false, generation = 0, control = null, input = null, interactionLocked = false;
   const root = createElement("div", { className: `ui-inline ui-inline-${kind}` });
   const view = createElement("button", { className: "ui-inline-view", attrs: { type: "button" } });
@@ -71,6 +74,7 @@ function createInline(host, options, kind) {
     return String(value);
   }
   function sync() {
+    root.classList.toggle("is-multiline", isText && multiline());
     root.dataset.inlineActive = String(active());
     root.dataset.state = opts.disabled ? "disabled" : (opts.readOnly || opts.readonly) ? "readonly" : phase;
     root.setAttribute("aria-busy", String(phase === "saving"));
@@ -95,8 +99,11 @@ function createInline(host, options, kind) {
   }
   function mount() {
     control?.destroy(); control = null; input = null; field.replaceChildren();
-    if (kind === "text") {
-      input = createElement(opts.multiline ? "textarea" : "input", { className: "ui-input", attrs: { "aria-label": opts.label, placeholder: opts.placeholder } });
+    if (isText) {
+      const rows = Number(opts.rows);
+      input = createElement(multiline() ? "textarea" : "input", { className: "ui-input", attrs: { "aria-label": opts.label, placeholder: opts.placeholder,
+        ...(multiline() && Number.isFinite(rows) && rows >= 1 ? { rows: String(Math.floor(rows)) } : {}),
+      } });
       input.value = draft ?? ""; input.addEventListener("input", () => changed(input.value)); field.append(input);
     } else if (kind === "select") {
       control = createSelect(field, opts.items || [], { ariaLabel: opts.label, placeholder: opts.placeholder, searchable: opts.searchable !== false, clearable: false, selected: draft == null ? [] : [draft], onChange: changed });
@@ -117,7 +124,7 @@ function createInline(host, options, kind) {
   function validate(next) {
     if (opts.required && (next == null || String(next).trim() === "")) return `${opts.label} — required.`;
     if (next != null && next !== "") {
-      if (kind === "text") {
+      if (isText) {
         if (opts.minLength != null && next.length < opts.minLength) return `${opts.label} — enter at least ${opts.minLength} characters.`;
         if (opts.maxLength != null && next.length > opts.maxLength) return `${opts.label} — use at most ${opts.maxLength} characters.`;
       }
@@ -139,7 +146,7 @@ function createInline(host, options, kind) {
   }
   async function save() {
     if (destroyed || !active() || phase === "saving" || locked()) return false;
-    const next = kind === "text" ? input.value : control.getValue();
+    const next = isText ? input.value : control.getValue();
     draft = next; error = validate(next);
     if (error) { phase = "error"; sync(); target()?.focus(); return false; }
     const token = ++generation; phase = "saving"; error = "";
@@ -183,7 +190,7 @@ function createInline(host, options, kind) {
         if (next) { e.preventDefault(); next.focus(); }
       }
     }
-    if (kind === "text" && e.key === "Enter" && e.target === input && (!opts.multiline || e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
+    if (isText && !e.isComposing && e.key === "Enter" && e.target === input && (!multiline() || e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
   }
   root.addEventListener("keydown", onKeydown);
   actions.addEventListener("keydown", e => { if (!root.contains(actions)) onKeydown(e); });
