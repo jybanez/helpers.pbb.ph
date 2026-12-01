@@ -20,7 +20,7 @@ const UI_DEVICE_PRIMER_REV = "0.21.235";
 const UI_GAME_REV = "0.21.112";
 const UI_INSPECTION_REV = "0.21.1";
 const UI_TIMELINE_REV = "0.21.299";
-const UI_BUNDLE_REV = "0.21.338";
+const UI_BUNDLE_REV = "0.21.339";
 const UI_GAME_BUNDLE_REV = "0.21.315";
 const UI_INSPECTION_BUNDLE_REV = "0.21.1";
 const UI_BUNDLE_JS = `../../dist/helpers.ui.bundle.min.js?v=${UI_BUNDLE_REV}`;
@@ -72,20 +72,26 @@ export const DEFAULT_COMPONENT_REGISTRY = {
     deps: [], export: "createMarkdownView",
   },
   "ui.inline.text": {
-    js: "./ui.inline.js?v=0.21.215",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.inline.css?v=0.21.215", "../../css/ui/ui.popover.css?v=0.21.215", "../../css/ui/ui.field.error.css"],
+    js: "./ui.inline.js?v=0.21.339",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.inline.css?v=0.21.339", "../../css/ui/ui.popover.css?v=0.21.215", "../../css/ui/ui.field.error.css"],
     deps: [],
     export: "createInlineText",
   },
+  "ui.inline.textarea": {
+    js: "./ui.inline.js?v=0.21.339",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.inline.css?v=0.21.339", "../../css/ui/ui.popover.css?v=0.21.215", "../../css/ui/ui.field.error.css"],
+    deps: [],
+    export: "createInlineTextarea",
+  },
   "ui.inline.select": {
-    js: "./ui.inline.js?v=0.21.215",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.inline.css?v=0.21.215", "../../css/ui/ui.popover.css?v=0.21.215", "../../css/ui/ui.field.error.css"],
+    js: "./ui.inline.js?v=0.21.339",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.inline.css?v=0.21.339", "../../css/ui/ui.popover.css?v=0.21.215", "../../css/ui/ui.field.error.css"],
     deps: ["ui.select"],
     export: "createInlineSelect",
   },
   "ui.inline.date": {
-    js: "./ui.inline.js?v=0.21.215",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.inline.css?v=0.21.215", "../../css/ui/ui.popover.css?v=0.21.215", "../../css/ui/ui.field.error.css"],
+    js: "./ui.inline.js?v=0.21.339",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.inline.css?v=0.21.339", "../../css/ui/ui.popover.css?v=0.21.215", "../../css/ui/ui.field.error.css"],
     deps: ["ui.datepicker"],
     export: "createInlineDate",
   },

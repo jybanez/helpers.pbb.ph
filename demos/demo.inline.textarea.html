@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inline textarea editor</title>
+<style>body{font:16px/1.5 system-ui;background:#101820;color:#eee;padding:24px}main{max-width:760px;margin:auto}#editor{width:100%}button{font:inherit}</style></head>
+<body><main><h1>Inline textarea editor</h1><p>Edit the multiline copy. Enter adds a line; Ctrl/⌘+Enter saves; Escape cancels. Save and Cancel stay inside the editor.</p><div id="editor"></div><p id="result" role="status"></p></main>
+<script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+const loader=new URLSearchParams(location.search).has('bundle') ? (await import('../dist/helpers.ui.bundle.min.js')).uiLoader : createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+const create=await loader.get('ui.inline.textarea');
+create(document.querySelector('#editor'),{label:'Product details',value:'A thoughtful collection.\nQuotes to return to each day.',rows:6,required:true,maxLength:2000,
+ onSave:async value=>{await new Promise(resolve=>setTimeout(resolve,500));document.querySelector('#result').textContent=`Saved ${value.length} characters.`;}});
+</script></body></html>
