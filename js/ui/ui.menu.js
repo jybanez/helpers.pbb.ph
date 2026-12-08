@@ -181,6 +181,7 @@ export function createMenu(triggerEl, items = [], options = {}) {
       root.style.maxWidth = "100vw";
       root.style.minWidth = "0";
       root.style.boxSizing = "border-box";
+      root.style.overflowY = "auto";
     }
     const measuredRect = root.getBoundingClientRect();
     const menuWidth = root.offsetWidth || measuredRect.width;

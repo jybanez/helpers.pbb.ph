@@ -34,5 +34,20 @@ async page => {
  const ok=await page.evaluate(()=>getHome()===1&&!nav.getMobileMenuTrigger()&&!document.querySelector('.ui-menu')&&!h.querySelector('.ui-navbar-brand').hasAttribute('aria-haspopup'));
  if(!ok)throw Error('Desktop brand must navigate Home without popup semantics');
  await page.evaluate(()=>nav.destroy());
+ await page.setViewportSize({width:320,height:568});
+ await page.evaluate(()=>{
+  window.nav=create(h,{}, {brandText:'Quotes Library',mobileLayout:'collapse',mobileMenuTrigger:'brand',mobileMenuWidth:'navbar',items:Array.from({length:18},(_,i)=>({id:'item-'+i,label:'Navigation '+i}))});
+  nav.getMobileMenuTrigger().click();
+ });
+ await page.waitForTimeout(300);
+ await page.evaluate(()=>{
+  const menu=document.getElementById(nav.getMobileMenuTrigger().getAttribute('aria-controls'));
+  if(getComputedStyle(menu).overflowY!=='auto'||menu.scrollHeight<=menu.clientHeight)throw Error('Long panel must scroll');
+  menu.scrollTop=menu.scrollHeight;
+  const last=menu.querySelector('[data-menu-index="17"]'),a=last.getBoundingClientRect(),b=menu.getBoundingClientRect();
+  if(menu.scrollTop<=0||a.bottom>b.bottom+1||a.top<b.top||b.bottom>innerHeight)throw Error('Last item must be reachable within short viewport');
+  last.focus();if(document.activeElement!==last)throw Error('Last item keyboard focus');
+  nav.destroy();
+ });
  console.log('PASS mobile brand panel, cleanup, auth/Search focus and desktop Home');
 }

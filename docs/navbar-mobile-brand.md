@@ -41,8 +41,12 @@ Search modal's own focus restoration. For signed-in avatar action menus keep
 `mobileCollapse:false` and the existing account callbacks. For plan-locked mobile
 items use the same awaited close before opening the plan dialog; desktop nested
 menus retain their own lifecycle. Replace `afterMenuCloses` DOM polling for the
-mobile path. Do not remove authorization, inert-header or context guards until
-the Quotes integration tests establish they are redundant.
+mobile path. Frontend Developer's isolated Quotes check (#24573) found that the
+old auth `header.inert` guard prevented focus returning to the newly mounted
+Navbar after sign-in. Their tested integration removes that guard after adopting
+the awaited close API and resolves the current brand trigger after Navbar
+replacement. Retain authorization/context guards and repeat those app checks
+against the final reviewed pin before deployment.
 
 Menu `close({restoreFocus:false})` returns a promise and can suppress restoration
 even when a close is already pending. It settles true after teardown, false if
