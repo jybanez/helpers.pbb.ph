@@ -3,5 +3,5 @@ import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
 const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
 const create=await loader.get('ui.navbar');
 const h=document.querySelector('#host'),out=document.querySelector('#results');
-window.create=create;window.h=h;window.out=out;document.body.dataset.status='ready';
+window.create=create;window.h=h;window.out=out;window.icons=await loader.get('ui.icons');document.body.dataset.status='ready';
 </script></body></html>
