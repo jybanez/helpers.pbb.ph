@@ -13,6 +13,8 @@ const DEFAULT_OPTIONS = {
   closeOnEscape: true,
   matchTriggerWidth: false,
   focusOnOpen: true,
+  triggerOnClick: true,
+  positionAnchor: null,
   className: "",
   onOpenChange: null,
   onSelect: null,
@@ -31,6 +33,7 @@ export function createMenu(triggerEl, items = [], options = {}) {
   let preserveOpeningFocus = false;
   let destroyed = false;
   let closeTransition = null;
+  let pendingClose = null;
   const rootId = `ui-menu-${Math.random().toString(36).slice(2, 10)}`;
 
   function build() {
@@ -172,7 +175,13 @@ export function createMenu(triggerEl, items = [], options = {}) {
     if (!root || !triggerEl) {
       return;
     }
-    const rect = triggerEl.getBoundingClientRect();
+    const rect = (currentOptions.positionAnchor || triggerEl).getBoundingClientRect();
+    if (currentOptions.width === "anchor") {
+      root.style.width = `${Math.min(rect.width, window.innerWidth)}px`;
+      root.style.maxWidth = "100vw";
+      root.style.minWidth = "0";
+      root.style.boxSizing = "border-box";
+    }
     const measuredRect = root.getBoundingClientRect();
     const menuWidth = root.offsetWidth || measuredRect.width;
     const menuHeight = root.offsetHeight || measuredRect.height;
@@ -195,8 +204,15 @@ export function createMenu(triggerEl, items = [], options = {}) {
     const maxTop = window.innerHeight - menuHeight - 8;
     root.style.left = `${Math.max(8, Math.min(left, maxLeft))}px`;
     root.style.top = `${Math.max(8, Math.min(top, maxTop))}px`;
+    if (currentOptions.width === "anchor") {
+      root.style.left = `${Math.max(0, Math.min(rect.left, window.innerWidth - menuWidth))}px`;
+      root.style.top = `${Math.max(0, rect.bottom + gap)}px`;
+      root.style.maxHeight = `${Math.max(0, window.innerHeight - rect.bottom - gap - 8)}px`;
+    }
     root.dataset.placement = placement;
-    if (currentOptions.matchTriggerWidth) {
+    if (currentOptions.width === "anchor") {
+      root.style.minWidth = "0";
+    } else if (currentOptions.matchTriggerWidth) {
       root.style.minWidth = `${Math.round(rect.width)}px`;
     } else {
       root.style.minWidth = "";
@@ -207,6 +223,7 @@ export function createMenu(triggerEl, items = [], options = {}) {
     if (destroyed || open) {
       return;
     }
+    pendingClose?.finish(false);
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
@@ -246,12 +263,16 @@ export function createMenu(triggerEl, items = [], options = {}) {
     return firstEnabled ? Boolean(setActiveIndex(firstEnabled.index)) : false;
   }
 
-  function close() {
+  function close(closeOptions = {}) {
+    if (pendingClose) {
+      if (closeOptions.restoreFocus === false) pendingClose.restoreFocus = false;
+      return pendingClose.promise;
+    }
     if (!open) {
-      return;
+      return Promise.resolve(true);
     }
     open = false;
-    const restoreFocus = !preserveOpeningFocus || root?.contains(document.activeElement);
+    const restoreFocus = closeOptions.restoreFocus !== false && (!preserveOpeningFocus || root?.contains(document.activeElement));
     if (triggerEl && typeof triggerEl.setAttribute === "function") {
       triggerEl.setAttribute("aria-expanded", "false");
     }
@@ -259,39 +280,44 @@ export function createMenu(triggerEl, items = [], options = {}) {
     unbindGlobal();
     activeIndex = -1;
     if (!root) {
-      return;
+      return Promise.resolve(true);
     }
     root.classList.remove("is-open");
     root.classList.add("is-closing");
 
-    const finalizeClose = () => {
-      if (open || !root) {
-        return;
+    const closingRoot = root;
+    let resolveClose;
+    const closing = { restoreFocus, promise: new Promise(resolve => { resolveClose = resolve; }), finish: null };
+    let finished = false;
+    const finalizeClose = (closed = true) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(closeTimer); closeTimer = null;
+      closingRoot.removeEventListener("transitionend", onTransitionEnd); closeTransition = null;
+      pendingClose = null;
+      if (closed) {
+        closingRoot.classList.remove("is-closing");
+        const focus = document.activeElement;
+        const mayRestore = focus === document.body || closingRoot.contains(focus);
+        closingRoot.remove();
+        if (!destroyed && closing.restoreFocus && mayRestore) triggerEl?.focus?.();
       }
-      root.classList.remove("is-closing");
-      if (root.parentNode) {
-        root.parentNode.removeChild(root);
-      }
-      if (restoreFocus && (!preserveOpeningFocus || document.activeElement === document.body || root?.contains(document.activeElement))) triggerEl?.focus?.();
+      resolveClose(closed);
     };
 
     const onTransitionEnd = (event) => {
-      if (event.target !== root) {
+      if (event.target !== closingRoot) {
         return;
       }
-      root?.removeEventListener("transitionend", onTransitionEnd);
-      closeTransition = null;
       finalizeClose();
     };
-
+    closing.finish = finalizeClose; pendingClose = closing;
     root.addEventListener("transitionend", onTransitionEnd);
     closeTransition = onTransitionEnd;
     closeTimer = setTimeout(() => {
-      root?.removeEventListener("transitionend", onTransitionEnd);
-      closeTransition = null;
       finalizeClose();
-      closeTimer = null;
     }, 260);
+    return closing.promise;
   }
 
   function toggle() {
@@ -468,7 +494,8 @@ export function createMenu(triggerEl, items = [], options = {}) {
   function destroy() {
     if (destroyed) return;
     destroyed = true;
-    close();
+    close({ restoreFocus: false });
+    pendingClose?.finish(true);
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
@@ -504,6 +531,7 @@ export function createMenu(triggerEl, items = [], options = {}) {
       triggerEl.setAttribute("aria-expanded", "false");
     }
     triggerElEvents.on(triggerEl, "click", (event) => {
+      if (currentOptions.triggerOnClick === false) return;
       event.preventDefault();
       toggle();
     });
@@ -527,7 +555,7 @@ function normalizeOptions(options) {
     ...DEFAULT_OPTIONS,
     ...(options || {}),
     mode: mode === "grouped" || mode === "mega" ? mode : "flat",
-    width: width === "viewport" ? "viewport" : "contained",
+    width: ["viewport", "anchor"].includes(width) ? width : "contained",
   };
 }
 

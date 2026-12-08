@@ -1,0 +1,38 @@
+async page => {
+ await page.waitForFunction(()=>document.body.dataset.status==='ready');
+ await page.setViewportSize({width:375,height:812});
+ await page.evaluate(async()=>{
+  const assert=(v,m)=>{if(!v)throw Error(m);out.textContent+=`PASS ${m}\n`;};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));let home=0,selected='',takeover;
+  const nav=create(h,{}, {brandText:'Quotes Library',brandMedia:'<span>Q</span>',mobileLayout:'collapse',mobileMenuTrigger:'brand',mobileMenuWidth:'navbar',items:[{id:'discover',label:'Discover'},{id:'authors',label:'Authors'}],actions:[{id:'search',label:'Search',mobileCollapse:false},{id:'avatar',label:'Avatar',mobileCollapse:false},{id:'auth',label:'Sign-in'}],onNavigate:item=>{if(item.id==='brand')home++;else selected=item.id;},onAction:item=>{if(item.id==='search'||item.id==='auth')takeover=nav.closeMobileMenu({restoreFocus:false}).then(closed=>{if(closed)document.querySelector('#search-target').focus();});}});
+  window.nav=nav;
+  const brand=nav.getMobileMenuTrigger();assert(brand===h.querySelector('.ui-navbar-brand')&&!h.querySelector('.ui-navbar-mobile-toggle'),'brand replaces separate hamburger');
+  assert(h.querySelectorAll('.ui-navbar-mobile-action').length===2,'Search and avatar remain header actions');
+  brand.click();await wait(300);let panel=document.getElementById(brand.getAttribute('aria-controls'));
+  assert(brand.getAttribute('aria-expanded')==='true'&&nav.getState().mobileMenuOpen,'expanded state');
+  assert(panel.querySelector('[role=menuitem]').textContent==='Discover','Discover first');
+  const pr=panel.getBoundingClientRect(),nr=h.querySelector('nav').getBoundingClientRect();assert(Math.abs(pr.width-nr.width)<2&&Math.abs(pr.top-nr.bottom)<2,'panel spans navbar below header');
+  let focuses=0;const originalFocus=brand.focus.bind(brand);brand.focus=(...args)=>{focuses++;return originalFocus(...args);};
+  document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));await nav.closeMobileMenu();await wait(300);
+  assert(brand.getAttribute('aria-expanded')==='false'&&document.activeElement===brand&&focuses===1,'Escape restores trigger only once');
+  brand.click();await wait(40);h.querySelector('.ui-navbar-mobile-action').click();await takeover;await wait(300);assert(document.activeElement.id==='search-target'&&!document.querySelector('.ui-menu'),'Search takeover settles without focus theft');
+  brand.click();await wait(40);panel=document.getElementById(brand.getAttribute('aria-controls'));[...panel.querySelectorAll('[role=menuitem]')].find(el=>el.textContent==='Sign-in').click();await takeover;await wait(300);assert(document.activeElement.id==='search-target','signed-out auth takeover settles');
+  brand.click();await wait(40);panel=document.getElementById(brand.getAttribute('aria-controls'));panel.querySelector('[role=menuitem]').click();await nav.closeMobileMenu();assert(selected==='discover','existing navigation callback');
+  brand.click();await wait(40);const closing=nav.closeMobileMenu({restoreFocus:false});brand.click();assert(await closing===false&&nav.getState().mobileMenuOpen,'reopen cancels pending close with false result');
+  const pending=nav.closeMobileMenu({restoreFocus:false});nav.destroy();assert(await pending===true&&!document.querySelector('.ui-menu'),'destroy settles cleanup');
+  window.nav=create(h,{}, {brandText:'Quotes Library',mobileLayout:'collapse',mobileMenuTrigger:'brand',mobileMenuWidth:'navbar',items:[{id:'discover',label:'Discover'}],onNavigate:()=>home++});
+  window.getHome=()=>home;
+ });
+ await page.locator('.ui-navbar-brand').focus();
+ await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>nav.getState().mobileMenuOpen);
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('.ui-menu'));
+ if(!await page.locator('.ui-navbar-brand').evaluate(el=>el===document.activeElement))throw Error('Keyboard Escape focus');
+ await page.setViewportSize({width:1200,height:800});
+ await page.locator('.ui-navbar-brand').click();
+ const ok=await page.evaluate(()=>getHome()===1&&!nav.getMobileMenuTrigger()&&!document.querySelector('.ui-menu')&&!h.querySelector('.ui-navbar-brand').hasAttribute('aria-haspopup'));
+ if(!ok)throw Error('Desktop brand must navigate Home without popup semantics');
+ await page.evaluate(()=>nav.destroy());
+ console.log('PASS mobile brand panel, cleanup, auth/Search focus and desktop Home');
+}

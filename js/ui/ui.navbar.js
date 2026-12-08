@@ -22,6 +22,8 @@ const DEFAULT_OPTIONS = {
   mobileCollapse: true,
   mobileCollapseGroups: "mixed",
   mobileLayout: "auto",
+  mobileMenuTrigger: "button",
+  mobileMenuWidth: "contained",
   activeId: "",
   iconPosition: "start", // start | end
   iconOnly: false,
@@ -46,10 +48,12 @@ export function createNavbar(container, data = {}, options = {}) {
   const events = createEventBag();
   let currentOptions = { ...DEFAULT_OPTIONS, ...(options || {}) };
   let navMenus = [];
+  let mobileMenuApi = null, mobileTrigger = null, mobileActive = false;
 
   function destroyMenus() {
     navMenus.forEach((menuApi) => menuApi?.destroy?.());
     navMenus = [];
+    mobileMenuApi = null; mobileTrigger = null; mobileActive = false;
   }
 
   function appendIconLabel(target, item = {}) {
@@ -533,7 +537,10 @@ export function createNavbar(container, data = {}, options = {}) {
       }));
     }
     brand.appendChild(brandText);
-    events.on(brand, "click", () => currentOptions.onNavigate?.({ id: "brand", label: currentOptions.brandText }));
+    events.on(brand, "click", () => {
+      if (mobileActive && mobileTrigger === brand) mobileMenuApi?.toggle();
+      else currentOptions.onNavigate?.({ id: "brand", label: currentOptions.brandText });
+    });
 
     const itemDefs = Array.isArray(currentOptions.items) ? currentOptions.items : [];
     let list = null;
@@ -606,6 +613,7 @@ export function createNavbar(container, data = {}, options = {}) {
     const standaloneMobileActions = mobileLayout === "collapse" ? renderStandaloneMobileActions() : null;
     const mobileMenuItems = mobileLayout === "collapse" ? buildMobileMenuItems() : [];
     if (mobileMenuItems.length) {
+      const useBrand = currentOptions.mobileMenuTrigger === "brand";
       mobileToggle = createElement("button", {
         className: "ui-button ui-navbar-mobile-toggle",
         attrs: {
@@ -618,8 +626,16 @@ export function createNavbar(container, data = {}, options = {}) {
         className: "ui-nav-icon ui-navbar-mobile-toggle-icon",
         html: MOBILE_TOGGLE_ICON,
       }));
-      const mobileMenu = createMenu(mobileToggle, mobileMenuItems, {
+      mobileTrigger = useBrand ? brand : mobileToggle;
+      if (useBrand) {
+        root.classList.add("has-mobile-brand-trigger");
+        brand.appendChild(createElement("span", { className: "ui-navbar-brand-chevron", attrs: { "aria-hidden": "true" }, text: "⌄" }));
+        mobileToggle = null;
+      }
+      const mobileMenu = createMenu(mobileTrigger, mobileMenuItems, {
         placement: "bottom-end",
+        triggerOnClick: !useBrand,
+        ...(currentOptions.mobileMenuWidth === "navbar" ? { positionAnchor: root, width: "anchor", offset: 0 } : {}),
         onSelect: (entry, meta) => {
           switch (entry?.__mobileKind) {
             case "item":
@@ -639,6 +655,7 @@ export function createNavbar(container, data = {}, options = {}) {
           }
         },
       });
+      mobileMenuApi = mobileMenu;
       navMenus.push(mobileMenu);
       root.classList.add("is-mobile-collapsible", "has-mobile-menu");
       const syncMobileCollapseState = () => {
@@ -646,9 +663,18 @@ export function createNavbar(container, data = {}, options = {}) {
           && typeof window.matchMedia === "function"
           && window.matchMedia(MOBILE_COLLAPSE_QUERY).matches;
         root.classList.toggle("is-mobile-active", isMobileViewport);
-        mobileToggle.disabled = !isMobileViewport;
+        mobileActive = isMobileViewport;
+        if (useBrand) {
+          if (isMobileViewport) {
+            brand.setAttribute("aria-haspopup", "menu");
+            brand.setAttribute("aria-expanded", String(mobileMenu.getState().open));
+          } else {
+            brand.removeAttribute("aria-haspopup"); brand.removeAttribute("aria-expanded"); brand.removeAttribute("aria-controls");
+          }
+        } else mobileToggle.disabled = !isMobileViewport;
         if (!isMobileViewport) {
-          mobileMenu.close();
+          mobileMenu.close({ restoreFocus: false });
+          if (useBrand) brand.removeAttribute("aria-expanded");
         }
       };
       syncMobileCollapseState();
@@ -727,6 +753,7 @@ export function createNavbar(container, data = {}, options = {}) {
     return {
       options: { ...currentOptions },
       mobileLayout: resolveMobileLayout(),
+      mobileMenuOpen: Boolean(mobileMenuApi?.getState().open),
     };
   }
 
@@ -739,5 +766,8 @@ export function createNavbar(container, data = {}, options = {}) {
   }
 
   render();
-  return { destroy, update, getState };
+  return { destroy, update, getState,
+    getMobileMenuTrigger: () => mobileActive ? mobileTrigger : null,
+    closeMobileMenu: (options = {}) => mobileMenuApi?.close(options) || Promise.resolve(true),
+  };
 }

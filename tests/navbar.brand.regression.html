@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brand menu regression</title><style>body{margin:0}#host{width:100%}</style></head><body data-status="pending"><div id="host"></div><button id="search-target">Search dialog target</button><pre id="results"></pre><script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+const create=await loader.get('ui.navbar');
+const h=document.querySelector('#host'),out=document.querySelector('#results');
+window.create=create;window.h=h;window.out=out;document.body.dataset.status='ready';
+</script></body></html>
