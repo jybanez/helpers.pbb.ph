@@ -1,5 +1,19 @@
 async page => {
  await page.waitForFunction(()=>document.body.dataset.status==='ready');
+ for (const width of [320,375]) for (const theme of ['light','dark']) {
+  await page.setViewportSize({width,height:812});
+  await page.evaluate(({theme})=>{
+   document.documentElement.dataset.theme=theme;
+   const sample=create(h,{}, {brandText:'Quotes Library',brandMedia:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>',mobileLayout:'collapse',mobileMenuTrigger:'brand',items:[{id:'discover',label:'Discover'}]});
+   const brand=sample.getMobileMenuTrigger(),wrap=brand.querySelector('.ui-navbar-brand-chevron'),svg=wrap.querySelector('svg'),label=brand.querySelector('.ui-navbar-brand-text');
+   if(svg.outerHTML!==icons.createIcon('navigation.chevron-down',{size:16,decorative:true}).outerHTML)throw Error('Exact catalog chevron');
+   const a=wrap.getBoundingClientRect(),b=label.getBoundingClientRect();
+   if(Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)>1||a.width!==16||a.height!==16)throw Error('Chevron vertical alignment');
+   if(getComputedStyle(svg).stroke!==getComputedStyle(brand).color)throw Error('Chevron current text color');
+   brand.click();if(brand.getAttribute('aria-expanded')!=='true'||getComputedStyle(wrap).transform==='none')throw Error('Expanded rotation');
+   sample.destroy();
+  },{theme});
+ }
  await page.setViewportSize({width:375,height:812});
  await page.evaluate(async()=>{
   const assert=(v,m)=>{if(!v)throw Error(m);out.textContent+=`PASS ${m}\n`;};
@@ -31,7 +45,7 @@ async page => {
  if(!await page.locator('.ui-navbar-brand').evaluate(el=>el===document.activeElement))throw Error('Keyboard Escape focus');
  await page.setViewportSize({width:1200,height:800});
  await page.locator('.ui-navbar-brand').click();
- const ok=await page.evaluate(()=>getHome()===1&&!nav.getMobileMenuTrigger()&&!document.querySelector('.ui-menu')&&!h.querySelector('.ui-navbar-brand').hasAttribute('aria-haspopup'));
+ const ok=await page.evaluate(()=>getHome()===1&&!nav.getMobileMenuTrigger()&&!document.querySelector('.ui-menu')&&!h.querySelector('.ui-navbar-brand').hasAttribute('aria-haspopup')&&getComputedStyle(h.querySelector('.ui-navbar-brand-chevron')).display==='none');
  if(!ok)throw Error('Desktop brand must navigate Home without popup semantics');
  await page.evaluate(()=>nav.destroy());
  await page.setViewportSize({width:320,height:568});

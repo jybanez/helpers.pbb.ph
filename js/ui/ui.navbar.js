@@ -1,6 +1,7 @@
 import { createElement, clearNode } from "./ui.dom.js";
 import { createEventBag } from "./ui.events.js";
 import { createMenu } from "./ui.menu.js";
+import { createIcon } from "./ui.icons.js";
 
 const DEFAULT_OPTIONS = {
   className: "",
@@ -629,7 +630,9 @@ export function createNavbar(container, data = {}, options = {}) {
       mobileTrigger = useBrand ? brand : mobileToggle;
       if (useBrand) {
         root.classList.add("has-mobile-brand-trigger");
-        brand.appendChild(createElement("span", { className: "ui-navbar-brand-chevron", attrs: { "aria-hidden": "true" }, text: "⌄" }));
+        const chevron = createElement("span", { className: "ui-navbar-brand-chevron", attrs: { "aria-hidden": "true" } });
+        chevron.appendChild(createIcon("navigation.chevron-down", { size: 16, decorative: true }));
+        brand.appendChild(chevron);
         mobileToggle = null;
       }
       const mobileMenu = createMenu(mobileTrigger, mobileMenuItems, {

@@ -48,7 +48,8 @@
 }
 
 .ui-navbar-brand-chevron { display: none; }
-.ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand-chevron { display: inline-block; flex: 0 0 auto; }
+.ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand-chevron { display: inline-flex; align-items: center; justify-content: center; align-self: center; width: 16px; height: 16px; line-height: 0; flex: 0 0 16px; color: inherit; }
+.ui-navbar-brand-chevron .ui-icon { display: block; width: 16px; height: 16px; }
 .ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand[aria-expanded="true"] .ui-navbar-brand-chevron { transform: rotate(180deg); }
 .ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand { min-width: 0; max-width: 100%; }
 .ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
