@@ -47,6 +47,11 @@
   z-index: 4;
 }
 
+.ui-navbar-brand-chevron { display: none; }
+.ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand-chevron { display: inline-block; flex: 0 0 auto; }
+.ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand[aria-expanded="true"] .ui-navbar-brand-chevron { transform: rotate(180deg); }
+.ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand { min-width: 0; max-width: 100%; }
+.ui-navbar.has-mobile-brand-trigger.is-mobile-active .ui-navbar-brand-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-navbar-brand {
   display: inline-flex;
   align-items: center;

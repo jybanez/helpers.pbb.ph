@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mobile brand menu</title><style>body{margin:0;background:#101820;color:#eee;font:16px system-ui}main{padding:20px}#host{width:100%}</style></head><body><div id="host"></div><main><h1>Mobile brand navigation</h1><p>At mobile widths, tap the brand to open navigation. Search takes focus after menu cleanup. Desktop brand navigates Home.</p><p id="status" role="status"></p></main><script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+const create=await loader.get('ui.navbar');
+const nav=create(document.querySelector('#host'),{}, {brandText:'Quotes Library',brandMedia:'<span>Q</span>',mobileLayout:'collapse',mobileMenuTrigger:'brand',mobileMenuWidth:'navbar',items:[{id:'discover',label:'Discover'},{id:'authors',label:'Authors'},{id:'collections',label:'Collections'}],actions:[{id:'search',label:'Search',mobileCollapse:false},{id:'avatar',label:'Account',mobileCollapse:false}],onNavigate:item=>document.querySelector('#status').textContent=item.id==='brand'?'Home':item.label,onAction:async item=>{if(await nav.closeMobileMenu({restoreFocus:false}))document.querySelector('#status').textContent=item.label+' selected';}});
+window.navbarBrandDemo=nav;
+</script></body></html>
