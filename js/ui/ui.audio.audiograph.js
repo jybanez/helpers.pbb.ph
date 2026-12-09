@@ -177,7 +177,12 @@ export function createAudioGraph(container, data = {}, options = {}) {
     const graphHeight = Math.max(20, height - graphTop);
     const baselineY = resolveBaselineY(style, graphTop, graphHeight, level);
 
-    ctx.clearRect(0, 0, width, height);
+    // Compact CSS sizes and fractional DPR can leave backing pixels outside
+    // the drawing bounds. Clear the bitmap in device pixels, then draw as before.
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
 
     if (!currentOptions.transparentBackground && style !== "classic-waveform") {
       const gradient = ctx.createLinearGradient(0, 0, width, 0);

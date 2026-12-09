@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Audiograph backing clear</title></head><body data-status="pending"><div id="host" style="width:319px"></div><pre id="results"></pre><script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+const create=await loader.get('ui.audio.audiograph');
+const host=document.querySelector('#host'),out=document.querySelector('#results');
+const originalRaf=window.requestAnimationFrame,originalCancel=window.cancelAnimationFrame;
+const dprDescriptor=Object.getOwnPropertyDescriptor(window,'devicePixelRatio');
+let callback=null,id=0,graph;
+window.requestAnimationFrame=fn=>{callback=fn;return ++id;};window.cancelAnimationFrame=()=>{callback=null;};
+const assert=(v,m)=>{if(!v)throw Error(m);out.textContent+='PASS '+m+'\n';};
+try {
+ for(const ratio of [1,1.25,1.5,2,3])for(const height of [24,32,47,58,120]) {
+  Object.defineProperty(window,'devicePixelRatio',{configurable:true,value:ratio});
+  graph=create(host,{isPlaying:true,currentMs:350},{style:'tsunami',overlayHeader:false,showMute:false,transparentBackground:true});
+  const canvas=host.querySelector('canvas');canvas.style.height=height+'px';canvas.style.border='0';
+  const ctx=canvas.getContext('2d'),clear=ctx.clearRect.bind(ctx);let frames=0;
+  ctx.clearRect=function(...args){
+   // Plant stale pixels over the entire device bitmap before each real clear.
+   this.save();this.setTransform(1,0,0,1,0,0);this.fillStyle='#ff00ff';this.fillRect(0,0,canvas.width,canvas.height);this.restore();
+   clear(...args);
+   // The final bitmap row is outside compact clientHeight clears, even at
+   // fractional DPR. Read a bounded strip to keep sustained raster tests fast.
+   const data=this.getImageData(0,canvas.height-1,canvas.width,1).data;
+   for(let i=3;i<data.length;i+=4)if(data[i])throw Error(`Stale backing alpha: ${height}px DPR ${ratio}, byte ${i}`);
+   frames++;
+  };
+  for(let frame=0;frame<120;frame++) {
+   graph.setPlayback({isPlaying:true,currentMs:frame*37});
+   const paint=callback;callback=null;paint(frame*16.67);
+   const matrix=ctx.getTransform();assertTransform(matrix,ratio);
+  }
+  assert(frames===120,`${height}px DPR ${ratio}: 120 whole-bitmap clears, restored DPR`);
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  assert(pixels.some((v,i)=>i%4===3&&v>0),`${height}px DPR ${ratio}: waveform still paints`);
+  graph.destroy();graph=null;
+ }
+ document.body.dataset.status='pass';out.textContent+='PASS bitmap regression';
+}catch(e){document.body.dataset.status='fail';out.textContent+='FAIL '+e.stack;}
+finally{graph?.destroy();window.requestAnimationFrame=originalRaf;window.cancelAnimationFrame=originalCancel;if(dprDescriptor)Object.defineProperty(window,'devicePixelRatio',dprDescriptor);}
+function assertTransform(m,r){if(m.a!==r||m.d!==r||m.b||m.c||m.e||m.f)throw Error('Drawing DPR transform not restored');}
+</script></body></html>
