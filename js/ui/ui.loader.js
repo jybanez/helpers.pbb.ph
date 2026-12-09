@@ -20,7 +20,7 @@ const UI_DEVICE_PRIMER_REV = "0.21.235";
 const UI_GAME_REV = "0.21.112";
 const UI_INSPECTION_REV = "0.21.1";
 const UI_TIMELINE_REV = "0.21.299";
-const UI_BUNDLE_REV = "0.21.342";
+const UI_BUNDLE_REV = "0.21.343";
 const UI_GAME_BUNDLE_REV = "0.21.315";
 const UI_INSPECTION_BUNDLE_REV = "0.21.1";
 const UI_BUNDLE_JS = `../../dist/helpers.ui.bundle.min.js?v=${UI_BUNDLE_REV}`;
@@ -804,7 +804,7 @@ export const DEFAULT_COMPONENT_REGISTRY = {
     export: "createAudioPlayer",
   },
   "ui.audio.audiograph": {
-    js: `./ui.audio.audiograph.js?v=${UI_AUDIO_REV}`,
+    js: "./ui.audio.audiograph.js?v=0.21.343",
     css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, `../../css/ui/ui.audio.css?v=${UI_AUDIO_REV}`],
     deps: [],
     export: "createAudioGraph",
