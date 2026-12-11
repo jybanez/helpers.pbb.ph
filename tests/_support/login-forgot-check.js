@@ -8,24 +8,33 @@ async page=>{
   window.addEventListener('message',receive);frame.src=url.href;document.body.appendChild(frame);
  }));
  if(!bridge.guarded||!bridge.local)throw Error('Cross-origin guard and explicit local rendering');
- for(const width of [375,1200]){
+ for(const kind of ['link','button'])for(const width of [375,1200]){
+  await page.evaluate(kind=>mountRecovery(kind),kind);
   await page.setViewportSize({width,height:900});
-  const result=await page.evaluate(()=>{
-   const link=document.querySelector('.ui-login-forgot-password a'),password=document.querySelector('.ui-password'),input=password.querySelector('input'),eye=password.querySelector('button');
-   const a=password.getBoundingClientRect(),b=input.getBoundingClientRect(),c=eye.getBoundingClientRect(),d=link.getBoundingClientRect();
-   return !password.contains(link)&&!link.closest('.ui-modal-footer')&&d.top>=b.bottom&&Math.abs(a.height-b.height)<2&&Math.abs((b.top+b.bottom)/2-(c.top+c.bottom)/2)<1;
-  });
-  if(!result)throw Error('Recovery must be below password with centered eye at '+width);
+  const selector='.ui-login-forgot-password '+(kind==='link'?'a':'button');
+  const result=await page.evaluate(selector=>{
+   const control=document.querySelector(selector),password=document.querySelector('.ui-password'),input=password.querySelector('input'),eye=password.querySelector('button');
+   const a=password.getBoundingClientRect(),b=input.getBoundingClientRect(),c=eye.getBoundingClientRect(),d=control.getBoundingClientRect();
+   return !password.contains(control)&&!control.closest('.ui-modal-footer')&&d.top>=b.bottom&&Math.abs(a.height-b.height)<2&&Math.abs((b.top+b.bottom)/2-(c.top+c.bottom)/2)<1;
+  },selector);
+  if(!result)throw Error('Recovery must be below password with centered eye: '+kind+' '+width);
+  if(kind==='button')await page.screenshot({path:'output/playwright/preset-content-'+width+'.png',animations:'disabled'});
+  await page.locator('input[type=email]').fill('typed@example.com');
+  await page.locator('.ui-password button').focus();await page.keyboard.press('Tab');
+  if(!await page.locator(selector).evaluate(el=>el===document.activeElement))throw Error('Tab order');
+  for(const activation of kind==='button'?['Enter','Space','click']:['Enter','click']){
+   if(activation==='click')await page.locator(selector).click();else await page.keyboard.press(activation);
+   try{await page.getByRole('heading',{name:'Recovery',exact:true}).waitFor({timeout:4000});}catch{throw Error(JSON.stringify({kind,width,activation,state:await page.evaluate(()=>({calls:activationCalls,submits:loginSubmits,active:document.activeElement?.outerHTML,errors:document.querySelector('.ui-form-modal-form-error')?.textContent}))}));}
+   if(await page.evaluate(()=>lastIdentifier)!=='typed@example.com')throw Error('Current email on activation');
+   if(await page.evaluate(()=>loginSubmits)!==0)throw Error('Recovery must not submit login');
+   await page.waitForFunction(()=>[...document.querySelectorAll('[role=dialog]')].some(el=>el.querySelector('.ui-modal-title')?.textContent==='Recovery'&&el.contains(document.activeElement)));
+   await page.keyboard.press('Escape');
+   await page.getByRole('heading',{name:'Recovery',exact:true,includeHidden:true}).waitFor({state:'detached'});
+   await page.waitForFunction(selector=>document.activeElement===document.querySelector(selector),selector);
+  }
+  if(await page.evaluate(()=>activationCalls)!==(kind==='button'?3:2))throw Error('Exactly one callback per activation');
+  await page.locator('.ui-password button').click();if(await page.locator('.ui-password input').getAttribute('type')!=='text')throw Error('Password toggle unaffected');
  }
- await page.locator('input[type=email]').fill('typed@example.com');
- await page.locator('.ui-password button').focus();await page.keyboard.press('Tab');
- if(!await page.locator('.ui-login-forgot-password a').evaluate(el=>el===document.activeElement))throw Error('Tab order');
- await page.keyboard.press('Enter');
- await page.getByRole('heading',{name:'Recovery',exact:true}).waitFor();
- if(await page.evaluate(()=>lastIdentifier)!=='typed@example.com')throw Error('Current email on keyboard activation');
- await page.keyboard.press('Escape');
- await page.waitForFunction(()=>document.activeElement===document.querySelector('.ui-login-forgot-password a'));
- await page.locator('.ui-password button').click();if(await page.locator('.ui-password input').getAttribute('type')!=='text')throw Error('Password keyboard/toggle unaffected');
  await page.evaluate(()=>login.destroy());
- console.log('PASS login recovery body link, alignment and keyboard focus');
+ console.log('PASS login recovery link and button, click/Enter/Space, no submit, alignment and focus');
 }

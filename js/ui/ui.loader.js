@@ -20,7 +20,7 @@ const UI_DEVICE_PRIMER_REV = "0.21.235";
 const UI_GAME_REV = "0.21.112";
 const UI_INSPECTION_REV = "0.21.1";
 const UI_TIMELINE_REV = "0.21.299";
-const UI_BUNDLE_REV = "0.21.344";
+const UI_BUNDLE_REV = "0.21.345";
 const UI_GAME_BUNDLE_REV = "0.21.315";
 const UI_INSPECTION_BUNDLE_REV = "0.21.1";
 const UI_BUNDLE_JS = `../../dist/helpers.ui.bundle.min.js?v=${UI_BUNDLE_REV}`;
@@ -234,8 +234,8 @@ export const DEFAULT_COMPONENT_REGISTRY = {
     export: "createColorPicker",
   },
   "ui.form.modal": {
-    js: "./ui.form.modal.js?v=0.21.344",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.344", "../../css/ui/ui.field.error.css?v=0.21.195", "../../css/ui/ui.number.stepper.css", "../../css/ui/ui.select.css", "../../css/ui/ui.tree.select.css", "../../css/ui/ui.password.css", "../../css/ui/ui.calendar.css", "../../css/ui/ui.datepicker.css", "../../css/ui/ui.toggle.css?v=0.21.193", "../../css/ui/ui.color.picker.css?v=0.21.294"],
+    js: "./ui.form.modal.js?v=0.21.345",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.345", "../../css/ui/ui.field.error.css?v=0.21.195", "../../css/ui/ui.number.stepper.css", "../../css/ui/ui.select.css", "../../css/ui/ui.tree.select.css", "../../css/ui/ui.password.css", "../../css/ui/ui.calendar.css", "../../css/ui/ui.datepicker.css", "../../css/ui/ui.toggle.css?v=0.21.193", "../../css/ui/ui.color.picker.css?v=0.21.294"],
     deps: ["ui.action.modal", "ui.number.stepper", "ui.password", "ui.color.picker"],
     export: "createFormModal",
   },
@@ -354,38 +354,38 @@ export const DEFAULT_COMPONENT_REGISTRY = {
     export: null,
   },
   "ui.form.modal.login": {
-    js: "./ui.form.modal.presets.js?v=0.21.344",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.344", "../../css/ui/ui.password.css"],
+    js: "./ui.form.modal.presets.js?v=0.21.345",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.345", "../../css/ui/ui.password.css"],
     deps: ["ui.form.modal"],
     export: "createLoginFormModal",
   },
   "ui.form.modal.reauth": {
-    js: "./ui.form.modal.presets.js?v=0.21.344",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.344", "../../css/ui/ui.password.css"],
+    js: "./ui.form.modal.presets.js?v=0.21.345",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.345", "../../css/ui/ui.password.css"],
     deps: ["ui.form.modal"],
     export: "createReauthFormModal",
   },
   "ui.form.modal.status": {
-    js: "./ui.form.modal.presets.js?v=0.21.344",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.344"],
+    js: "./ui.form.modal.presets.js?v=0.21.345",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.345"],
     deps: ["ui.form.modal"],
     export: "createStatusUpdateFormModal",
   },
   "ui.form.modal.reason": {
-    js: "./ui.form.modal.presets.js?v=0.21.344",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.344"],
+    js: "./ui.form.modal.presets.js?v=0.21.345",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.345"],
     deps: ["ui.form.modal"],
     export: "createReasonFormModal",
   },
   "ui.form.modal.account": {
-    js: "./ui.form.modal.presets.js?v=0.21.344",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.344", "../../css/ui/ui.password.css"],
+    js: "./ui.form.modal.presets.js?v=0.21.345",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.345", "../../css/ui/ui.password.css"],
     deps: ["ui.form.modal"],
     export: "createAccountFormModal",
   },
   "ui.form.modal.change.password": {
-    js: "./ui.form.modal.presets.js?v=0.21.344",
-    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.344", "../../css/ui/ui.password.css"],
+    js: "./ui.form.modal.presets.js?v=0.21.345",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.modal.css", "../../css/ui/ui.form.modal.css?v=0.21.345", "../../css/ui/ui.password.css"],
     deps: ["ui.form.modal"],
     export: "createChangePasswordFormModal",
   },

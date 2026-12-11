@@ -1,4 +1,9 @@
-# Login recovery link
+# Login recovery link (compatibility)
+
+For app-owned recovery buttons, use a shared `postContent` action row instead.
+See [Preset content rows](preset-content-rows.md). The published link option below
+remains supported for existing navigation consumers. No `forgotPassword.onClick`
+option is introduced.
 
 `ui.form.modal.login` / `createLoginFormModal` supports an opt-in `forgotPassword`
 object. The complete form modal renders a declarative link row immediately after
