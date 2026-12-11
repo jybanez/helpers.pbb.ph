@@ -3,6 +3,10 @@
   gap: 14px;
   align-content: start;
 }
+.ui-form-modal-body-link { font: 13px/1.4 var(--ui-font, system-ui, sans-serif); }
+.ui-form-modal-body-link a { color: var(--ui-accent, #6f9cff); text-decoration: underline; text-underline-offset: 2px; }
+.ui-form-modal-body-link a:focus-visible { outline: 2px solid var(--ui-accent, #6f9cff); outline-offset: 3px; border-radius: 2px; }
+.ui-form-modal-body-link a[aria-disabled="true"] { opacity: .6; cursor: default; }
 
 .ui-form-modal-form {
   display: grid;

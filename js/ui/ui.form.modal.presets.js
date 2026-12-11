@@ -1,8 +1,10 @@
-import { createFormModal } from "./ui.form.modal.js?v=0.21.88";
+import { createFormModal } from "./ui.form.modal.js?v=0.21.344";
 import { resolveWorkspaceOverlayParent, getWorkspaceUiBridge } from "./ui.workspace.bridge.js?v=0.21.88";
 
 export function createLoginFormModal(options = {}) {
+  const recovery = normalizeForgotPassword(options.forgotPassword);
   if (shouldUseCrossOriginFormBridge(options)) {
+    if (recovery) throw new Error("Login forgotPassword requires renderTarget: 'local' or workspaceBridge: false; the cross-origin form bridge does not support body links or DOM activation callbacks.");
     return createDelegatedPresetFormModal("login", options, buildLoginBridgePayload);
   }
   const fields = normalizeFieldMap(options.fields, {
@@ -48,8 +50,27 @@ export function createLoginFormModal(options = {}) {
         autocomplete: "current-password",
         required: true,
       }],
+      ...(recovery ? [[{
+        type: "link", label: recovery.label, href: recovery.href,
+        className: "ui-login-forgot-password",
+        onActivate: recovery.onActivate ? (values, form) => recovery.onActivate({
+          identifier: String(values[fields.identifier] ?? ""),
+          identifierField: fields.identifier, identifierKind,
+          values, trigger: form.trigger, event: form.event, form,
+        }) : null,
+      }]] : []),
     ],
   });
+}
+
+function normalizeForgotPassword(option) {
+  if (option == null || option === false) return null;
+  if (!option || typeof option !== "object" || Array.isArray(option)) throw new TypeError("forgotPassword must be an object with an href.");
+  const href = String(option.href || "").trim();
+  let url;
+  try { url = new URL(href, document.baseURI); } catch { /* checked below */ }
+  if (!href || !url || !["http:", "https:"].includes(url.protocol)) throw new TypeError("forgotPassword.href must be a relative or HTTP(S) recovery URL.");
+  return { href, label: String(option.label || "Forgot password?"), onActivate: typeof option.onActivate === "function" ? option.onActivate : null };
 }
 
 export function createReauthFormModal(options = {}) {

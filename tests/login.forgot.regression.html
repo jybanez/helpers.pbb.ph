@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login recovery link</title></head><body data-status="pending"><pre id="results"></pre><script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+const create=await loader.get('ui.form.modal.login'),action=await loader.get('ui.action.modal');
+const out=document.querySelector('#results'),assert=(v,m)=>{if(!v)throw Error(m);out.textContent+='PASS '+m+'\n';};
+const tick=()=>new Promise(r=>setTimeout(r,20));let modal;
+if(new URLSearchParams(location.search).has('bridge-probe')){
+ let guarded=false,local=false;
+ try{create({forgotPassword:{href:'/reset'}});}catch(e){guarded=e.message.includes("renderTarget");}
+ const probe=create({renderTarget:'local',forgotPassword:{href:'/reset'}});probe.open();local=Boolean(document.querySelector('.ui-login-forgot-password a'));probe.destroy();
+ parent.postMessage({type:'login-bridge-probe',guarded,local},'*');
+}else{
+try{
+ modal=create({renderTarget:'local'});modal.open();assert(!document.querySelector('.ui-login-forgot-password'),'omitted option unchanged');modal.destroy();
+ for(const href of ['', 'javascript:alert(1)','data:text/plain,no']){let threw=false;try{create({forgotPassword:{href},renderTarget:'local'});}catch{threw=true;}assert(threw,'reject invalid recovery href');}
+ modal=create({workspaceBridge:false,forgotPassword:{href:'/reset',label:'Recover access'}});modal.open();
+ let link=document.querySelector('.ui-login-forgot-password a'),observed;
+ link.addEventListener('click',e=>{observed=e.defaultPrevented;e.preventDefault();},{once:true});link.click();assert(!observed&&link.getAttribute('href')==='/reset','navigation href remains native without interceptor');modal.destroy();
+ let calls=0,resolve,reject,payload;
+ modal=create({renderTarget:'local',fields:{identifier:'address'},forgotPassword:{href:'/reset',onActivate:data=>{calls++;payload=data;return new Promise((r,j)=>{resolve=r;reject=j;});}}});modal.open();modal.setValues({address:'current@example.com'});
+ link=document.querySelector('.ui-login-forgot-password a');
+ link.addEventListener('click',e=>{observed=e.defaultPrevented;e.preventDefault();},{once:true});link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:true}));assert(!observed&&calls===0,'modified activation keeps native navigation');
+ link.click();link.click();assert(calls===1&&payload.identifier==='current@example.com'&&payload.trigger===link&&payload.identifierField==='address'&&!modal.isBusy(),'normal activation receives live identifier/trigger without submit busy and blocks duplicate');
+ reject(Error('Unable to open recovery. Try again.'));await tick();assert(document.querySelector('.ui-form-modal-form-error').textContent.includes('Try again')&&!link.hasAttribute('aria-disabled'),'callback failure is visible and releases activation');
+ modal.setBusy(true);link.click();assert(calls===1&&link.getAttribute('aria-disabled')==='true','busy login blocks recovery activation');modal.setBusy(false);modal.destroy();
+ let recovery;
+ modal=create({renderTarget:'local',forgotPassword:{href:'/reset',onActivate:({identifier,trigger})=>{
+  window.lastIdentifier=identifier;recovery=action({title:'Recovery',content:'Recovery for '+identifier,workspaceBridge:false,onClose(){recovery.destroy();trigger.focus();}});recovery.open();
+ }}});modal.open();window.login=modal;window.createLogin=create;
+ document.body.dataset.status='ready';
+}catch(e){document.body.dataset.status='fail';out.textContent+='FAIL '+e.stack;modal?.destroy();}
+}
+</script></body></html>
