@@ -16,7 +16,7 @@ const FORM_MODAL_STYLE_PATHS = [
   "../../css/ui/ui.field.error.css?v=0.21.195",
   "../../css/ui/ui.components.css",
   "../../css/ui/ui.modal.css",
-  "../../css/ui/ui.form.modal.css?v=0.21.344",
+  "../../css/ui/ui.form.modal.css?v=0.21.345",
   "../../css/ui/ui.number.stepper.css",
   "../../css/ui/ui.select.css",
   "../../css/ui/ui.tree.select.css",
@@ -89,6 +89,7 @@ export function createFormModal(options = {}) {
 
   const fields = new Map();
   const displays = new Map();
+  const domCleanups = new Set();
   const valueStore = {};
   let destroyed = false;
   let rendering = false;
@@ -98,6 +99,10 @@ export function createFormModal(options = {}) {
   seedStoredValuesFromInitialOptions();
 
   function destroyHostedFieldInstances() {
+    for (const cleanup of domCleanups) {
+      try { cleanup(); } catch (error) { console.error("[createFormModal] DOM row cleanup failed", error); }
+    }
+    domCleanups.clear();
     fields.forEach((field) => {
       if (field?.type === "ui.color.picker") {
         field.control?.__uiColorPickerInstance?.destroy?.();
@@ -140,74 +145,84 @@ export function createFormModal(options = {}) {
 
   function render(syncBeforeRender = true) {
     rendering = true;
-    if (syncBeforeRender) {
-      syncValueStoreFromRenderedFields();
-    }
-    destroyHostedFieldInstances();
-    renderContext();
-    clearNode(refs.rows);
-    clearNode(refs.hiddenFields);
-    fields.clear();
-    displays.clear();
+    try {
+      if (syncBeforeRender) {
+        syncValueStoreFromRenderedFields();
+      }
+      destroyHostedFieldInstances();
+      renderContext();
+      clearNode(refs.rows);
+      clearNode(refs.hiddenFields);
+      fields.clear();
+      displays.clear();
 
-    normalizeRows(currentOptions.rows).forEach((row, rowIndex) => {
-      const resolvedRow = row.map((item) => resolveItemConfig(item, valueStore));
-      const visibleItems = resolvedRow.filter((item) => isVisibleRenderableItem(item));
-      if (!visibleItems.length) {
+      normalizeRows(currentOptions.rows).forEach((row, rowIndex) => {
+        const resolvedRow = row.map((item) => resolveItemConfig(item, valueStore));
+        const visibleItems = resolvedRow.filter((item) => isVisibleRenderableItem(item));
+        if (!visibleItems.length) {
+          resolvedRow.forEach((item, itemIndex) => {
+            if (!item || item._hiddenByRule || item.type !== "hidden") {
+              return;
+            }
+            const hiddenEl = renderItem(item, rowIndex, itemIndex);
+            if (hiddenEl) {
+              refs.hiddenFields.appendChild(hiddenEl);
+            }
+          });
+          return;
+        }
+        const maxColumns = currentOptions.columns;
+        const rowColumnCount = resolveRowColumnCount(visibleItems, maxColumns);
+        const rowEl = createElement("div", {
+          className: `ui-form-modal-row is-items-${rowColumnCount}`,
+        });
+        let warned = false;
+        let renderedVisibleCount = 0;
+
         resolvedRow.forEach((item, itemIndex) => {
-          if (!item || item._hiddenByRule || item.type !== "hidden") {
+          if (!item || item._hiddenByRule) {
             return;
           }
-          const hiddenEl = renderItem(item, rowIndex, itemIndex);
-          if (hiddenEl) {
-            refs.hiddenFields.appendChild(hiddenEl);
-          }
-        });
-        return;
-      }
-      const maxColumns = currentOptions.columns;
-      const rowColumnCount = resolveRowColumnCount(visibleItems, maxColumns);
-      const rowEl = createElement("div", {
-        className: `ui-form-modal-row is-items-${rowColumnCount}`,
-      });
-      let warned = false;
-      let renderedVisibleCount = 0;
-
-      resolvedRow.forEach((item, itemIndex) => {
-        if (!item || item._hiddenByRule) {
-          return;
-        }
-        if (item.type === "hidden") {
-          const hiddenEl = renderItem(item, rowIndex, itemIndex);
-          if (hiddenEl) {
-            refs.hiddenFields.appendChild(hiddenEl);
-          }
-          return;
-        }
-        const isVisible = true;
-        if (isVisible) {
-          renderedVisibleCount += 1;
-          if (renderedVisibleCount > maxColumns) {
-            if (!warned) {
-              console.warn(`[createFormModal] Row ${rowIndex + 1} has ${visibleItems.length} visible items; current options allow at most ${maxColumns}. Rendering first ${maxColumns} visible items only.`);
-              warned = true;
+          if (item.type === "hidden") {
+            const hiddenEl = renderItem(item, rowIndex, itemIndex);
+            if (hiddenEl) {
+              refs.hiddenFields.appendChild(hiddenEl);
             }
             return;
           }
-        }
-        const itemEl = renderItem(item, rowIndex, itemIndex);
-        if (itemEl) {
-          rowEl.appendChild(itemEl);
+          const isVisible = true;
+          if (isVisible) {
+            renderedVisibleCount += 1;
+            if (renderedVisibleCount > maxColumns) {
+              if (!warned) {
+                console.warn(`[createFormModal] Row ${rowIndex + 1} has ${visibleItems.length} visible items; current options allow at most ${maxColumns}. Rendering first ${maxColumns} visible items only.`);
+                warned = true;
+              }
+              return;
+            }
+          }
+          const itemEl = renderItem(item, rowIndex, itemIndex);
+          if (itemEl) {
+            rowEl.appendChild(itemEl);
+          }
+        });
+
+        if (rowEl.childNodes.length) {
+          refs.rows.appendChild(rowEl);
         }
       });
-
-      if (rowEl.childNodes.length) {
-        refs.rows.appendChild(rowEl);
-      }
-    });
-    rendering = false;
-    lastVisibilitySignature = computeVisibilitySignature();
-    if (modal?.isBusy?.()) setBusy(true);
+      lastVisibilitySignature = computeVisibilitySignature();
+      if (modal?.isBusy?.()) setBusy(true);
+    } catch (error) {
+      destroyHostedFieldInstances();
+      clearNode(refs.rows);
+      clearNode(refs.hiddenFields);
+      fields.clear();
+      displays.clear();
+      throw error;
+    } finally {
+      rendering = false;
+    }
   }
 
   function renderItem(item, rowIndex, itemIndex) {
@@ -215,24 +230,44 @@ export function createFormModal(options = {}) {
       return null;
     }
     const type = String(item.type || "").trim().toLowerCase();
-    if (type === "link") {
+    if (type === "link" || type === "action") {
+      const isAction = type === "action";
       const href = String(item.href || "").trim();
-      const url = new URL(href, refs.form.ownerDocument.baseURI);
-      if (!href || !["http:", "https:"].includes(url.protocol)) throw new TypeError("Form link href must be a relative or HTTP(S) URL.");
-      const wrapper = createElement("div", { className: getItemClassName("ui-form-modal-body-link", item) });
-      const link = createElement("a", { text: String(item.label || href), attrs: { href } });
+      if (!isAction) {
+        const url = new URL(href, refs.form.ownerDocument.baseURI);
+        if (!href || !["http:", "https:"].includes(url.protocol)) throw new TypeError("Form link href must be a relative or HTTP(S) URL.");
+      }
+      const activate = isAction ? item.onClick : item.onActivate;
+      if (isAction && typeof activate !== "function") throw new TypeError("Form body action requires onClick.");
+      const wrapper = createElement("div", { className: getItemClassName(`ui-form-modal-body-link${isAction ? " ui-form-modal-body-action" : ""}`, item) });
+      const link = createElement(isAction ? "button" : "a", { text: String(item.label || href), attrs: isAction ? { type: "button" } : { href } });
       let activating = false;
       link.addEventListener("click", async event => {
         if (destroyed || modal?.isBusy?.() || activating || item.disabled) { event.preventDefault(); return; }
-        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || typeof item.onActivate !== "function") return;
+        if (event.defaultPrevented || typeof activate !== "function") return;
+        if (!isAction && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
         event.preventDefault();
         activating = true; link.dataset.activating = "true"; link.setAttribute("aria-disabled", "true");
-        try { await item.onActivate(getValues(), { ...createActionContext(item, event), trigger: link }); }
-        catch (error) { if (!destroyed && link.isConnected) setFormError(error?.message || "Unable to open this link. Try again."); }
+        try { await activate(getValues(), { ...createActionContext(item, event), trigger: link }); }
+        catch (error) { if (!destroyed && link.isConnected) setFormError(error?.message || "Unable to open this action. Try again."); }
         finally { activating = false; delete link.dataset.activating; if (!item.disabled && !modal?.isBusy?.()) link.removeAttribute("aria-disabled"); }
       });
-      if (item.disabled) { link.setAttribute("aria-disabled", "true"); link.dataset.schemaDisabled = "true"; }
+      if (item.disabled) { link.setAttribute("aria-disabled", "true"); link.dataset.schemaDisabled = "true"; if (isAction) link.disabled = true; }
       wrapper.appendChild(link);
+      return wrapper;
+    }
+    if (type === "dom") {
+      const wrapper = createElement("div", { className: getItemClassName("ui-form-modal-dom", item) });
+      // DOM is an explicit local escape hatch, never parsed as HTML or cloned.
+      const result = typeof item.render === "function"
+        ? item.render({ getValues, setValues, getState, get modal() { return modal; } })
+        : item.content;
+      const node = result?.node || result;
+      if (!node || ![1, 3, 11].includes(node.nodeType) || typeof node.cloneNode !== "function") {
+        throw new TypeError("Form DOM row requires a DOM Node as content or a synchronous render result (Node or {node,destroy}).");
+      }
+      wrapper.appendChild(node);
+      if (typeof result?.destroy === "function") domCleanups.add(() => result.destroy());
       return wrapper;
     }
     if (type === "text") {
@@ -1208,7 +1243,7 @@ export function createFormModal(options = {}) {
       }
     });
     modal.setBusy(busy, options);
-    refs.form.querySelectorAll(".ui-form-modal-body-link a").forEach(link => {
+    refs.form.querySelectorAll(".ui-form-modal-body-link a, .ui-form-modal-body-action button").forEach(link => {
       if (busy || link.dataset.activating === "true" || link.dataset.schemaDisabled === "true") link.setAttribute("aria-disabled", "true");
       else link.removeAttribute("aria-disabled");
     });

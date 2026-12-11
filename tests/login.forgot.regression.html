@@ -5,9 +5,13 @@ const create=await loader.get('ui.form.modal.login'),action=await loader.get('ui
 const out=document.querySelector('#results'),assert=(v,m)=>{if(!v)throw Error(m);out.textContent+='PASS '+m+'\n';};
 const tick=()=>new Promise(r=>setTimeout(r,20));let modal;
 if(new URLSearchParams(location.search).has('bridge-probe')){
- let guarded=false,local=false;
- try{create({forgotPassword:{href:'/reset'}});}catch(e){guarded=e.message.includes("renderTarget");}
- const probe=create({renderTarget:'local',forgotPassword:{href:'/reset'}});probe.open();local=Boolean(document.querySelector('.ui-login-forgot-password a'));probe.destroy();
+ let guarded=true,local=true;
+ for(const key of ['ui.form.modal.login','ui.form.modal.reauth','ui.form.modal.account','ui.form.modal.change.password']){
+  const make=await loader.get(key);let rejected=false;
+  try{make({postContent:[[{type:'action',label:'Recovery',onClick(){}}]]});}catch(e){rejected=e.message.includes('renderTarget');}
+  guarded=guarded&&rejected;
+  const probe=make({renderTarget:'local',postContent:[[{type:'action',label:'Recovery',onClick(){}}]]});probe.open();local=local&&Boolean(document.querySelector('.ui-form-modal-body-action button[type=button]'));probe.destroy();
+ }
  parent.postMessage({type:'login-bridge-probe',guarded,local},'*');
 }else{
 try{
@@ -23,10 +27,45 @@ try{
  link.click();link.click();assert(calls===1&&payload.identifier==='current@example.com'&&payload.trigger===link&&payload.identifierField==='address'&&!modal.isBusy(),'normal activation receives live identifier/trigger without submit busy and blocks duplicate');
  reject(Error('Unable to open recovery. Try again.'));await tick();assert(document.querySelector('.ui-form-modal-form-error').textContent.includes('Try again')&&!link.hasAttribute('aria-disabled'),'callback failure is visible and releases activation');
  modal.setBusy(true);link.click();assert(calls===1&&link.getAttribute('aria-disabled')==='true','busy login blocks recovery activation');modal.setBusy(false);modal.destroy();
- let recovery;
- modal=create({renderTarget:'local',forgotPassword:{href:'/reset',onActivate:({identifier,trigger})=>{
-  window.lastIdentifier=identifier;recovery=action({title:'Recovery',content:'Recovery for '+identifier,workspaceBridge:false,onClose(){recovery.destroy();trigger.focus();}});recovery.open();
- }}});modal.open();window.login=modal;window.createLogin=create;
+ let buttonCalls=0,buttonReject,buttonPayload;
+ modal=create({renderTarget:'local',fields:{identifier:'username'},identifierKind:'username',postContent:[[{type:'action',label:'Reset access',className:'ui-login-forgot-password',onClick:(values,form)=>{buttonCalls++;buttonPayload={identifier:values.username,trigger:form.trigger,form};return new Promise((_,reject)=>buttonReject=reject);}}]]});modal.open();modal.setValues({username:'latest-user'});
+ let button=document.querySelector('.ui-login-forgot-password button');
+ assert(button.type==='button'&&!button.hasAttribute('href')&&button.textContent==='Reset access','URL-free action is a labeled non-submit button');
+ button.click();button.click();assert(buttonCalls===1&&buttonPayload.identifier==='latest-user'&&buttonPayload.trigger===button&&buttonPayload.form.trigger===button&&!modal.isBusy(),'button receives current custom identifier/context and suppresses pending duplicate');
+ buttonReject(Error('Recovery unavailable. Try again.'));await tick();assert(document.querySelector('.ui-form-modal-form-error').textContent.includes('Recovery unavailable')&&!button.hasAttribute('aria-disabled'),'button errors visible and pending state released');
+ modal.setBusy(true);button.click();assert(buttonCalls===1&&button.disabled,'busy login disables recovery button');modal.setBusy(false);assert(!button.disabled,'unbusy restores recovery button');modal.destroy();
+ const keys=['login','reauth','status','reason','account','password'];
+ const registryKeys=['ui.form.modal.login','ui.form.modal.reauth','ui.form.modal.status','ui.form.modal.reason','ui.form.modal.account','ui.form.modal.change.password'];
+ for(let i=0;i<keys.length;i++){
+  const make=await loader.get(registryKeys[i]);let cleaned=0;
+  const node=document.createElement('strong');node.textContent='DOM content';
+  modal=make({renderTarget:'local',preContent:[[{type:'text',content:'Before preset'}],[{type:'input',name:'extension',label:'Extension',value:'saved',required:true}]],postContent:[[{type:'text',content:'After preset'}],[{type:'dom',render:()=>({node,destroy(){cleaned++;}})}]]});modal.open();
+  const rows=modal.refs.rows;
+  assert(rows.firstElementChild.textContent==='Before preset'&&rows.lastElementChild.contains(node)&&modal.getValues().extension==='saved',keys[i]+' composes pre/preset/post rows and fields');
+  modal.update({title:'Updated'});assert(cleaned===1&&node.isConnected&&modal.getValues().extension==='saved',keys[i]+' DOM cleanup on rerender retains field values');
+  modal.update({postContent:[[{type:'text',content:'Replaced post content'}]]});assert(cleaned===2&&!node.isConnected&&rows.lastElementChild.textContent==='Replaced post content',keys[i]+' update replaces extension rows');
+  modal.destroy();assert(cleaned===2&&!node.isConnected,keys[i]+' DOM cleanup on destruction');
+ }
+ const plain=document.createElement('span');plain.textContent='<b>literal DOM text</b>';
+ modal=create({renderTarget:'local',preContent:[[{type:'dom',content:plain}]],postContent:[[{type:'input',name:'extra',label:'Recovery note',required:true,visibleWhen:{email:'show@example.com'}}]],initialValues:{email:'show@example.com',password:'valid'}});modal.open();
+ assert(plain.isConnected&&!plain.querySelector('b')&&modal.refs.fields.has('extra'),'raw DOM and conditional schema field');
+ let submits=0;modal.update({onSubmit(){submits++;return false;}});modal.refs.form.requestSubmit();await tick();
+ assert(submits===0&&!modal.isBusy()&&modal.refs.fields.get('extra').control.getAttribute('aria-invalid')==='true','extension field validates before submission/busy');
+ modal.setValues({extra:'retained',email:'other@example.com'});assert(!modal.refs.fields.has('extra')&&!('extra' in modal.getValues()),'hidden extension excluded from submitted values');modal.setValues({email:'show@example.com'});assert(modal.getValues().extra==='retained','conditional extension preserves values when shown again');modal.destroy();
+ for(const content of ['bad',[{type:'text',content:'bad shape'}]]){let threw=false;try{create({renderTarget:'local',preContent:content});}catch{threw=true;}assert(threw,'invalid extension row shape fails explicitly');}
+ let invalidDom=false;try{create({renderTarget:'local',postContent:[[{type:'dom',content:'<b>not HTML</b>'}]]});}catch{invalidDom=true;}assert(invalidDom,'DOM row rejects HTML strings');
+ let domMounted=0,domDisposed=0;
+ modal=create({renderTarget:'local',initialValues:{email:'visible@example.com'},postContent:[[{type:'dom',visibleWhen:{email:'visible@example.com'},render(){domMounted++;const node=document.createTextNode('Conditional DOM');return{node,destroy(){domDisposed++;}};}}]]});modal.open();
+ modal.setValues({email:'hidden@example.com'});assert(domMounted===1&&domDisposed===1,'hidden DOM row cleans up');modal.setValues({email:'visible@example.com'});assert(domMounted===2&&domDisposed===1,'visible DOM row creates a fresh instance');modal.destroy();assert(domDisposed===2,'each DOM instance disposed once');
+ let failedCleanup=0;try{create({renderTarget:'local',preContent:[[{type:'dom',render:()=>({node:document.createTextNode('Mounted'),destroy(){failedCleanup++;}})}]],postContent:[[{type:'dom',content:'invalid'}]]});}catch{}assert(failedCleanup===1,'failed row construction cleans up earlier DOM instances');
+ window.mountRecovery=kind=>{
+  window.login?.destroy();let recovery;window.loginSubmits=0;window.activationCalls=0;
+  const activate=({identifier,trigger})=>{
+   window.lastIdentifier=identifier;window.activationCalls++;recovery=action({title:'Recovery',content:'Recovery for '+identifier,workspaceBridge:false,onClose(){recovery.destroy();trigger.focus();}});recovery.open();
+  };
+  modal=create({renderTarget:'local',onSubmit(){window.loginSubmits++;return false;},...(kind==='button'?{postContent:[[{type:'action',label:'Forgot password?',className:'ui-login-forgot-password',onClick:(values,form)=>activate({identifier:values.email,trigger:form.trigger})}]]}:{forgotPassword:{href:'/reset',onActivate:activate}})});modal.open();window.login=modal;
+ };
+ window.mountRecovery('button');
  document.body.dataset.status='ready';
 }catch(e){document.body.dataset.status='fail';out.textContent+='FAIL '+e.stack;modal?.destroy();}
 }

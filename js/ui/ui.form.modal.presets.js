@@ -1,10 +1,10 @@
-import { createFormModal } from "./ui.form.modal.js?v=0.21.344";
+import { createFormModal } from "./ui.form.modal.js?v=0.21.345";
 import { resolveWorkspaceOverlayParent, getWorkspaceUiBridge } from "./ui.workspace.bridge.js?v=0.21.88";
 
 export function createLoginFormModal(options = {}) {
   const recovery = normalizeForgotPassword(options.forgotPassword);
   if (shouldUseCrossOriginFormBridge(options)) {
-    if (recovery) throw new Error("Login forgotPassword requires renderTarget: 'local' or workspaceBridge: false; the cross-origin form bridge does not support body links or DOM activation callbacks.");
+    if (recovery) throw new Error("Login forgotPassword requires renderTarget: 'local' or workspaceBridge: false; the cross-origin form bridge does not support body recovery actions or DOM activation callbacks.");
     return createDelegatedPresetFormModal("login", options, buildLoginBridgePayload);
   }
   const fields = normalizeFieldMap(options.fields, {
@@ -21,7 +21,7 @@ export function createLoginFormModal(options = {}) {
   const message = String(options.message || "Please sign in to continue.");
   const brandingRow = buildLoginBrandingRow(options);
 
-  return createFormModal({
+  return createPresetFormModal({
     ...options,
     title: options.title || "Operator Login",
     size: options.size || "sm",
@@ -115,7 +115,7 @@ export function createReauthFormModal(options = {}) {
     }],
   ];
 
-  return createFormModal({
+  return createPresetFormModal({
     ...options,
     title: options.title || "Session Expired",
     size: options.size || "sm",
@@ -125,7 +125,36 @@ export function createReauthFormModal(options = {}) {
   });
 }
 
+// All local presets compose through the same complete form renderer.
+function presetContentRows(options, key) {
+  const rows = options[key];
+  if (rows == null) return [];
+  if (!Array.isArray(rows) || rows.some(row => !Array.isArray(row) || row.some(item => !item || typeof item !== "object" || Array.isArray(item)))) {
+    throw new TypeError(`${key} must be an array of shared form-schema rows.`);
+  }
+  return normalizeRows(rows);
+}
+
+function createPresetFormModal(options) {
+  let current = { ...options };
+  const compose = () => [...presetContentRows(current, "preContent"), ...current.rows, ...presetContentRows(current, "postContent")];
+  const form = createFormModal({ ...current, rows: compose() });
+  return {
+    ...form,
+    update(next = {}) {
+      const previous = current;
+      current = { ...current, ...next };
+      let rows;
+      try { rows = compose(); } catch (error) { current = previous; throw error; }
+      return form.update({ ...next, rows });
+    },
+  };
+}
+
 function createDelegatedPresetFormModal(intent, options, buildPayload) {
+  if (presetContentRows(options, "preContent").length || presetContentRows(options, "postContent").length) {
+    throw new Error("Preset preContent/postContent requires renderTarget: 'local' or workspaceBridge: false; the cross-origin form bridge does not support extension rows, DOM nodes or body callbacks.");
+  }
   const currentOptions = { ...(options || {}) };
   let destroyed = false;
   let open = false;
@@ -688,7 +717,7 @@ function buildChangePasswordBridgePayload(options, state) {
 
 function createLocalLoginFormModal(options) {
   const localOptions = { ...(options || {}), workspaceBridge: false, renderTarget: "local" };
-  return createFormModal({
+  return createPresetFormModal({
     ...localOptions,
     title: localOptions.title || "Operator Login",
     size: localOptions.size || "sm",
@@ -725,7 +754,7 @@ function createLocalReauthFormModal(options) {
   const fields = normalizeFieldMap(localOptions.fields, { identifier: "email", password: "password" });
   const identifierKind = normalizeIdentifierKind(localOptions.identifierKind);
   const identifierValue = String(localOptions.identifierValue ?? resolveInitialValue(localOptions, fields.identifier) ?? "");
-  return createFormModal({
+  return createPresetFormModal({
     ...localOptions,
     title: localOptions.title || "Session Expired",
     size: localOptions.size || "sm",
@@ -782,7 +811,7 @@ export function createStatusUpdateFormModal(options = {}) {
   const statusOptions = normalizeOptionsList(options.statusOptions);
   const showNotify = options.showNotify !== false;
 
-  return createFormModal({
+  return createPresetFormModal({
     ...options,
     title: options.title || "Update Status",
     size: options.size || "sm",
@@ -827,7 +856,7 @@ export function createReasonFormModal(options = {}) {
   const showNotify = Boolean(options.showNotify);
   const detailsRequiredFor = normalizeReasonDetailsRequiredFor(options.detailsRequiredFor);
 
-  return createFormModal({
+  return createPresetFormModal({
     ...options,
     title: options.title || "Provide Reason",
     size: options.size || "sm",
@@ -903,7 +932,7 @@ export function createAccountFormModal(options = {}) {
   const extraRows = normalizeRows(options.extraRows);
   const avatarRow = buildAccountAvatarRow(options, fields);
 
-  return createFormModal({
+  return createPresetFormModal({
     ...options,
     title: options.title || "Account",
     size: options.size || "sm",
@@ -948,7 +977,7 @@ export function createChangePasswordFormModal(options = {}) {
   });
   const message = String(options.message || "").trim();
 
-  return createFormModal({
+  return createPresetFormModal({
     ...options,
     title: options.title || "Change Password",
     size: options.size || "sm",

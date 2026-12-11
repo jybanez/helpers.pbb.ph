@@ -1,11 +1,12 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login recovery link</title></head><body><button id="open" disabled>Open login</button><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Login recovery action</title></head><body><button id="open" disabled>Open login</button><script type="module">
 import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
 const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
 const create=await loader.get('ui.form.modal.login'),form=await loader.get('ui.form.modal');
 document.querySelector('#open').onclick=()=>{
- const login=create({renderTarget:'local',title:'Sign in',onSubmit:()=>false,forgotPassword:{href:'/forgot-password/',onActivate:({identifier,trigger})=>{
+ const login=create({renderTarget:'local',title:'Sign in',onSubmit:()=>false,preContent:[[{type:'text',content:'Welcome back.'}]],postContent:[[{type:'action',label:'Forgot password?',onClick:(values,{trigger})=>{
+  const identifier=values.email;
   const recovery=form({title:'Reset password',workspaceBridge:false,rows:[[{type:'input',input:'email',name:'email',label:'Email address',value:identifier,required:true}]],submitLabel:'Send reset link',onSubmit:(_values,ctx)=>{ctx.setFormError('Demo only. Connect the app recovery endpoint.');return false;},onClose(){trigger.focus();}});recovery.open();
- }}});login.open();
+ }}]]});login.open();
 };
 document.querySelector("#open").disabled=false;
 </script></body></html>
