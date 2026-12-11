@@ -16,7 +16,7 @@ const FORM_MODAL_STYLE_PATHS = [
   "../../css/ui/ui.field.error.css?v=0.21.195",
   "../../css/ui/ui.components.css",
   "../../css/ui/ui.modal.css",
-  "../../css/ui/ui.form.modal.css?v=0.21.200",
+  "../../css/ui/ui.form.modal.css?v=0.21.344",
   "../../css/ui/ui.number.stepper.css",
   "../../css/ui/ui.select.css",
   "../../css/ui/ui.tree.select.css",
@@ -215,6 +215,26 @@ export function createFormModal(options = {}) {
       return null;
     }
     const type = String(item.type || "").trim().toLowerCase();
+    if (type === "link") {
+      const href = String(item.href || "").trim();
+      const url = new URL(href, refs.form.ownerDocument.baseURI);
+      if (!href || !["http:", "https:"].includes(url.protocol)) throw new TypeError("Form link href must be a relative or HTTP(S) URL.");
+      const wrapper = createElement("div", { className: getItemClassName("ui-form-modal-body-link", item) });
+      const link = createElement("a", { text: String(item.label || href), attrs: { href } });
+      let activating = false;
+      link.addEventListener("click", async event => {
+        if (destroyed || modal?.isBusy?.() || activating || item.disabled) { event.preventDefault(); return; }
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || typeof item.onActivate !== "function") return;
+        event.preventDefault();
+        activating = true; link.dataset.activating = "true"; link.setAttribute("aria-disabled", "true");
+        try { await item.onActivate(getValues(), { ...createActionContext(item, event), trigger: link }); }
+        catch (error) { if (!destroyed && link.isConnected) setFormError(error?.message || "Unable to open this link. Try again."); }
+        finally { activating = false; delete link.dataset.activating; if (!item.disabled && !modal?.isBusy?.()) link.removeAttribute("aria-disabled"); }
+      });
+      if (item.disabled) { link.setAttribute("aria-disabled", "true"); link.dataset.schemaDisabled = "true"; }
+      wrapper.appendChild(link);
+      return wrapper;
+    }
     if (type === "text") {
       return createElement("p", {
         className: getItemClassName("ui-form-modal-text", item),
@@ -1188,6 +1208,10 @@ export function createFormModal(options = {}) {
       }
     });
     modal.setBusy(busy, options);
+    refs.form.querySelectorAll(".ui-form-modal-body-link a").forEach(link => {
+      if (busy || link.dataset.activating === "true" || link.dataset.schemaDisabled === "true") link.setAttribute("aria-disabled", "true");
+      else link.removeAttribute("aria-disabled");
+    });
     // Apply the complete color component's state after the modal restores its
     // native controls, preserving schema disabled/readonly states on unbusy.
     fields.forEach(field => {
