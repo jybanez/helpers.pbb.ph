@@ -85,6 +85,8 @@ const DEMO_GROUPS = [
     label: "Media",
     items: [
       { href: "./demo.audio.player.html", label: "Audio Player" },
+      { href: "./demo.media.player.html", label: "Media Player" },
+      { href: "./demo.video.player.html", label: "Video Player" },
       { href: "./demo.audio.html", label: "Audio" },
       { href: "./demo.audio.timeline.html", label: "Audio Timeline" },
       { href: "./demo.audio.audiograph.stream.html", label: "Audio Graph Stream" },
