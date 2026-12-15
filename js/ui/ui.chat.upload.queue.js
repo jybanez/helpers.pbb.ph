@@ -2,7 +2,7 @@ import { createElement, clearNode } from "./ui.dom.js";
 import { createMediaStrip } from "./ui.media.strip.js";
 import { createProgress } from "./ui.progress.js";
 import { createIcon } from "./ui.icons.js";
-import { createAudioPlayer } from "./ui.audio.player.js?v=0.21.271";
+import { createAudioPlayer } from "./ui.audio.player.js?v=0.21.346";
 
 const REMOVE_ICON = () => createIcon("actions.close", { className: "ui-chat-upload-queue-remove-icon" });
 

@@ -18,6 +18,15 @@ const DEFAULT_OPTIONS = {
   onSeek: null,
   actions: [],
   compact: false,
+  showRestart: false,
+  showVolume: false,
+  requireDuration: false,
+  seekStepMs: 10,
+  keyboardSeekMs: 5000,
+  onRestart: null,
+  onVolumeChange: null,
+  onMute: null,
+  onError: null,
 };
 
 export function createAudioPlayer(container, data = {}, options = {}) {
@@ -36,6 +45,28 @@ export function createAudioPlayer(container, data = {}, options = {}) {
   let seeking = false;
   let renderedIcon = null;
   let buttonLabel = null;
+  let restartButton = null;
+  let volumeHost = null;
+  let volumeInput = null;
+  let muteButton = null;
+  let statusLabel = null;
+  let destroyed = false;
+  let errorMessage = "";
+
+  function unavailable() {
+    return destroyed || currentData.disabled || currentData.loading || (currentOptions.requireDuration && !currentData.durationMs);
+  }
+
+  async function invoke(callback, ...args) {
+    if (typeof callback !== "function") return;
+    try { await callback(...args); }
+    catch (error) {
+      if (destroyed) return;
+      errorMessage = error?.message || "Playback action failed. Try again.";
+      applyState();
+      try { Promise.resolve(currentOptions.onError?.(error, getState())).catch(error => console.error(error)); } catch { /* Preserve the original visible error. */ }
+    }
+  }
 
   function stopAnimation() {
     if (animationFrame !== null) cancelAnimationFrame(animationFrame);
@@ -70,6 +101,7 @@ export function createAudioPlayer(container, data = {}, options = {}) {
     }
     events.clear();
     clearNode(container);
+    renderedIcon = null;
 
     root = createElement("div", {
       className: `ui-audio-player ${currentOptions.className}`.trim(),
@@ -100,25 +132,51 @@ export function createAudioPlayer(container, data = {}, options = {}) {
       },
     });
 
+    restartButton = createElement("button", {
+      className: "ui-button ui-action-borderless ui-audio-player-restart",
+      text: "Restart", attrs: { type: "button", "aria-label": "Restart", title: "Restart" },
+    });
+    volumeHost = createElement("div", { className: "ui-audio-player-volume-controls" });
+    muteButton = createElement("button", { className: "ui-button ui-action-borderless", attrs: { type: "button" } });
+    volumeInput = createElement("input", { className: "ui-audio-player-volume", attrs: { type: "range", min: "0", max: "1", step: "0.01", "aria-label": "Volume" } });
+    volumeHost.append(muteButton, volumeInput);
+    statusLabel = createElement("span", { className: "ui-audio-player-status", attrs: { role: "status", "aria-live": "polite" } });
     const buttons = createElement("div", { className: "ui-audio-player-buttons" });
     actionsHost = createElement("div", { className: "ui-audio-player-actions" });
-    buttons.append(playButton, actionsHost);
+    buttons.append(playButton, restartButton, actionsHost);
     topRow.append(buttons, timeLabel);
     renderActions();
     bottomRow.appendChild(seekInput);
-    root.append(topRow, bottomRow);
+    root.append(topRow, bottomRow, volumeHost, statusLabel);
     container.appendChild(root);
 
     events.on(playButton, "click", () => {
-      currentOptions.onTogglePlay?.(!currentData.isPlaying, getState());
+      if (!unavailable()) invoke(currentOptions.onTogglePlay, !currentData.isPlaying, getState());
     });
 
+    events.on(restartButton, "click", () => {
+      if (unavailable()) return;
+      if (typeof currentOptions.onRestart === "function") invoke(currentOptions.onRestart, getState());
+      else invoke(currentOptions.onSeek, 0, { eventName: "restart", state: getState() });
+    });
+    events.on(muteButton, "click", () => { if (!unavailable()) invoke(currentOptions.onMute, !currentData.muted, getState()); });
+    events.on(volumeInput, "input", () => { if (!unavailable()) invoke(currentOptions.onVolumeChange, Number(volumeInput.value), getState()); });
     const handleSeek = (eventName) => {
+      if (unavailable() || !currentData.durationMs) return;
       stopAnimation();
       const nextMs = clampMs(Number(seekInput.value), currentData.durationMs);
       displayedMs = nextMs;
-      currentOptions.onSeek?.(nextMs, { eventName, state: getState() });
+      invoke(currentOptions.onSeek, nextMs, { eventName, state: getState() });
     };
+    events.on(seekInput, "keydown", event => {
+      if (!currentOptions.requireDuration || unavailable()) return;
+      const delta = currentOptions.keyboardSeekMs;
+      const changes = { ArrowLeft: -delta, ArrowDown: -delta, ArrowRight: delta, ArrowUp: delta };
+      if (!(event.key in changes) && !["Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      seekInput.value = String(event.key === "Home" ? 0 : event.key === "End" ? currentData.durationMs : clampMs(Number(seekInput.value) + changes[event.key], currentData.durationMs));
+      handleSeek("keyboard");
+    });
     events.on(seekInput, "pointerdown", () => { seeking = true; stopAnimation(); });
     events.on(window, "pointerup", () => { seeking = false; });
     events.on(seekInput, "pointercancel", () => { seeking = false; applyState(); });
@@ -132,6 +190,22 @@ export function createAudioPlayer(container, data = {}, options = {}) {
     if (!playButton || !timeLabel || !seekInput) {
       return;
     }
+    root.setAttribute("aria-busy", currentData.loading ? "true" : "false");
+    const disabled = unavailable();
+    playButton.disabled = disabled;
+    restartButton.hidden = !currentOptions.showRestart;
+    restartButton.disabled = disabled;
+    seekInput.disabled = disabled || !currentData.durationMs;
+    seekInput.step = String(currentOptions.seekStepMs);
+    volumeHost.hidden = !currentOptions.showVolume;
+    muteButton.disabled = volumeInput.disabled = disabled;
+    volumeInput.value = String(currentData.volume);
+    volumeInput.setAttribute("aria-valuetext", `${Math.round(currentData.volume * 100)} percent`);
+    muteButton.textContent = currentData.muted ? "Unmute" : "Mute";
+    muteButton.setAttribute("aria-label", currentData.muted ? "Unmute" : "Mute");
+    muteButton.setAttribute("aria-pressed", String(currentData.muted));
+    statusLabel.textContent = errorMessage || (currentData.loading ? "Loading media…" : currentOptions.requireDuration && !currentData.durationMs ? "Duration unavailable" : "");
+    statusLabel.hidden = !statusLabel.textContent;
     root.classList.toggle("is-compact", Boolean(currentOptions.compact));
     const iconName = currentData.isPlaying ? "media.pause" : "media.play";
     if (renderedIcon !== iconName) {
@@ -151,6 +225,7 @@ export function createAudioPlayer(container, data = {}, options = {}) {
   }
 
   function update(nextData = {}, nextOptions = {}) {
+    if (destroyed) return;
     currentData = normalizeData({ ...currentData, ...nextData });
     currentOptions = normalizeOptions({ ...currentOptions, ...nextOptions });
     if (Object.prototype.hasOwnProperty.call(nextOptions, "actions")) renderActions();
@@ -172,7 +247,7 @@ export function createAudioPlayer(container, data = {}, options = {}) {
         if (icon) button.append(icon);
       }
       button.append(createElement("span", { className: "ui-audio-player-button-label", text: action.label || "Audio action" }));
-      actionEvents.on(button, "click", () => action.onClick?.(getState(), action));
+      actionEvents.on(button, "click", () => { if (!unavailable()) invoke(action.onClick, getState(), action); });
       actionsHost.append(button);
     });
   }
@@ -190,6 +265,8 @@ export function createAudioPlayer(container, data = {}, options = {}) {
   }
 
   function destroy() {
+    if (destroyed) return;
+    destroyed = true;
     actionEvents.clear();
     stopAnimation();
     events.clear();
@@ -209,6 +286,9 @@ export function createAudioPlayer(container, data = {}, options = {}) {
   return {
     destroy,
     update,
+    clearError() { errorMessage = ""; applyState(); },
+    setError(message) { errorMessage = String(message || ""); applyState(); },
+    refs: { root, playButton, restartButton, seekInput, volumeInput, muteButton, statusLabel },
     setPlaying,
     setCurrent,
     setDuration,
@@ -219,21 +299,29 @@ export function createAudioPlayer(container, data = {}, options = {}) {
 function normalizeData(data) {
   return {
     isPlaying: Boolean(data?.isPlaying),
-    currentMs: clampMs(Number(data?.currentMs) || 0, Number(data?.durationMs) || 0),
-    durationMs: Math.max(0, Number(data?.durationMs) || 0),
+    currentMs: clampMs(Number(data?.currentMs) || 0, finitePositive(data?.durationMs)),
+    durationMs: finitePositive(data?.durationMs),
+    volume: Math.min(1, Math.max(0, Number.isFinite(Number(data?.volume)) ? Number(data.volume) : 1)),
+    muted: Boolean(data?.muted),
+    loading: Boolean(data?.loading),
+    disabled: Boolean(data?.disabled),
   };
 }
+
+function finitePositive(value) { return Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0; }
 
 function normalizeOptions(options) {
   return {
     ...DEFAULT_OPTIONS,
     ...(options || {}),
+    seekStepMs: finitePositive(options?.seekStepMs) || 10,
+    keyboardSeekMs: finitePositive(options?.keyboardSeekMs) || 5000,
   };
 }
 
 function clampMs(value, max) {
-  const safeMax = Math.max(0, Number(max) || 0);
-  const safeValue = Math.max(0, Number(value) || 0);
+  const safeMax = finitePositive(max);
+  const safeValue = finitePositive(value);
   return Math.min(safeValue, safeMax);
 }
 

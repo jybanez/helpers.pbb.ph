@@ -2,7 +2,7 @@ const UI_TOKENS_CSS = "../../css/ui/ui.tokens.css";
 const UI_COMPONENTS_CSS = "../../css/ui/ui.components.css?v=0.21.234";
 const INCIDENT_BASE_CSS = "../../css/incident/incident.css";
 const UI_OVERLAY_ROUTING_REV = "0.21.236";
-const UI_AUDIO_REV = "0.21.272";
+const UI_AUDIO_REV = "0.21.346";
 const UI_ICONS_REV = "0.21.336";
 const UI_FILE_INPUT_REV = "0.21.108";
 const UI_CHAT_REV = "0.21.120";
@@ -20,7 +20,7 @@ const UI_DEVICE_PRIMER_REV = "0.21.235";
 const UI_GAME_REV = "0.21.112";
 const UI_INSPECTION_REV = "0.21.1";
 const UI_TIMELINE_REV = "0.21.299";
-const UI_BUNDLE_REV = "0.21.345";
+const UI_BUNDLE_REV = "0.21.346";
 const UI_GAME_BUNDLE_REV = "0.21.315";
 const UI_INSPECTION_BUNDLE_REV = "0.21.1";
 const UI_BUNDLE_JS = `../../dist/helpers.ui.bundle.min.js?v=${UI_BUNDLE_REV}`;
@@ -678,13 +678,13 @@ export const DEFAULT_COMPONENT_REGISTRY = {
     export: "createChatThread",
   },
   "ui.chat.composer": {
-    js: "./ui.chat.composer.js?v=0.21.338",
+    js: "./ui.chat.composer.js?v=0.21.346",
     css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.chat.composer.css?v=0.21.271"],
     deps: ["ui.action.modal", "ui.toggle.button", "ui.audio.audiograph", "ui.audio.player"],
     export: "createChatComposer",
   },
   "ui.chat.upload.queue": {
-    js: "./ui.chat.upload.queue.js?v=0.21.271",
+    js: "./ui.chat.upload.queue.js?v=0.21.346",
     css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, "../../css/ui/ui.chat.upload.queue.css?v=0.21.271", `../../css/ui/ui.media.strip.css?v=${UI_MEDIA_REV}`, `../../css/ui/ui.media.viewer.css?v=${UI_MEDIA_REV}`],
     deps: ["ui.media.strip", "ui.audio.player", "ui.progress"],
     export: "createChatUploadQueue",
@@ -796,6 +796,18 @@ export const DEFAULT_COMPONENT_REGISTRY = {
     css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, `../../css/ui/ui.nav.css?v=${UI_NAV_REV}`],
     deps: [],
     export: "createBreadcrumbs",
+  },
+  "ui.video.player": {
+    js: "./ui.video.player.js?v=0.21.346",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, `../../css/ui/ui.audio.css?v=${UI_AUDIO_REV}`],
+    deps: ["ui.media.player"],
+    export: "createVideoPlayer",
+  },
+  "ui.media.player": {
+    js: "./ui.media.player.js?v=0.21.346",
+    css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, `../../css/ui/ui.audio.css?v=${UI_AUDIO_REV}`],
+    deps: ["ui.audio.player"],
+    export: "createMediaPlayer",
   },
   "ui.audio.player": {
     js: `./ui.audio.player.js?v=${UI_AUDIO_REV}`,
@@ -1003,6 +1015,8 @@ export const DEFAULT_COMPONENT_GROUPS = {
     "ui.skeleton",
   ],
   media: [
+    "ui.video.player",
+    "ui.media.player",
     "ui.media.strip",
     "ui.media.viewer",
     "ui.audio.player",
