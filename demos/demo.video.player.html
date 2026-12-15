@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video Player Demo</title>
+<link rel="stylesheet" href="../css/demo/demo.shell.css">
+<style>body{margin:0;padding:24px;background:var(--ui-bg,#0d1523);color:var(--ui-text,#d7e0f4);font:14px system-ui}main{max-width:850px;margin:auto}section{padding:16px;border:1px solid var(--ui-border,#31415f);border-radius:12px}#error{color:var(--ui-danger,#ffb0b0)}</style>
+<script>
+window.demoMeta={title:'Video Player',overview:'Complete video playback built on the shared Media Player.',description:'Owns an HTML video element, shared playback controls, loading and error feedback, and source/poster lifecycle. The generated three-second sample contains no audio and does not autoplay.',useWhen:['Use when Helper should own the video element and its controls.'],avoidWhen:['Use Media Player controlled mode for an app-owned canvas timeline.'],constructor:[{factory:'createVideoPlayer(host,data,options)',arguments:'Host, source/poster and initial volume/mute, options',returns:'Video Player API'}],options:[{option:'showVolume',default:'false',description:'Show listening mute/volume controls.'},{option:'preload',default:'metadata',description:'Native video preload policy.'},{option:'videoLabel',default:'Video preview',description:'Accessible video label.'}],methods:['update(data,options?)','setPlaying(value)','setCurrent(ms)','getState()','destroy()'].map(method=>({method,arguments:'See docs/media-player.md',returns:'See API docs'})),defaultSampleCode:`const create = await uiLoader.get('ui.video.player');
+const player = create(host, {src:'/preview.webm',muted:true}, {showVolume:true});
+player.update({src:'/next.webm',poster:'/poster.jpg'});
+// destroy() pauses and releases the owned video source.`};
+</script><script type="module" src="../js/demo/demo.shell.js"></script>
+</head><body class="demo-shell-sidebar"><main class="page"><h1>Video Player</h1><p>Shared controls with an owned video element. No autoplay; times are milliseconds.</p><p id="error" role="alert"></p><section><div id="player"></div></section><p>For canvas previews and external media bindings, see <a href="./demo.media.player.html">Media Player</a>.</p></main>
+<script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+try{
+ const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+ const create=await loader.get('ui.video.player');
+ const player=create(document.querySelector('#player'),{src:'../samples/media/player-demo.webm',muted:true},{showVolume:true});
+ window.addEventListener('pagehide',()=>player.destroy(),{once:true});
+}catch(error){document.querySelector('#error').textContent=error.message;}
+</script></body></html>
