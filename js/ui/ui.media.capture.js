@@ -3,7 +3,7 @@ import { createActionModal } from "./ui.modal.js?v=0.21.235";
 import { createToggleButton } from "./ui.toggle.button.js";
 import { createIcon } from "./ui.icons.js?v=0.21.240";
 import { createAudioGraph } from "./ui.audio.audiograph.js?v=0.21.62";
-import { createAudioPlayer } from "./ui.audio.player.js?v=0.21.271";
+import { createAudioPlayer } from "./ui.audio.player.js?v=0.21.346";
 
 // Own only streams acquired here. No caller/call-session streams are accepted.
 export function captureMedia({ kind = "audio", signal, maxBytes = 25 * 1024 * 1024, maxDurationMs = 60000, mimeTypes, audioGraphOptions = {} } = {}) {

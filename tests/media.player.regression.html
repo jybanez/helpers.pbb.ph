@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Media playback regression</title><style>body{background:#0d1523;color:white;margin:16px}#host{max-width:800px}video{width:240px}button:focus-visible,input:focus-visible{outline:2px solid gold}</style></head><body><div id="host"></div><div id="bound"></div><div id="complete"></div><video id="video" muted preload="metadata" src="../samples/media/player-demo.webm"></video><pre id="results"></pre><script type="module">
+import {createUiLoader,DEFAULT_COMPONENT_REGISTRY} from '../js/ui/ui.loader.js';
+const loader=new URLSearchParams(location.search).has('bundle')?(await import('../dist/helpers.ui.bundle.min.js')).uiLoader:createUiLoader(DEFAULT_COMPONENT_REGISTRY);
+window.makePlayer=await loader.get('ui.media.player');window.makeAudio=await loader.get('ui.audio.player');window.makeVideo=await loader.get('ui.video.player');
+window.makeControlled=()=>{
+ window.player?.destroy();window.log=[];
+ window.player=makePlayer(document.querySelector('#host'),{durationMs:120000,currentMs:10000,volume:.8},{showVolume:true,
+ onTogglePlay:(playing)=>{log.push(['play',playing]);player.update({isPlaying:playing});},
+ onRestart:()=>{log.push(['restart']);player.update({currentMs:0});},
+ onSeek:(ms,ctx)=>{log.push(['seek',ms,ctx.eventName]);player.update({currentMs:ms});},
+ onVolumeChange:volume=>{log.push(['volume',volume]);player.update({volume});},
+ onMute:muted=>{log.push(['mute',muted]);player.update({muted});}});
+};
+makeControlled();window.ready=true;
+</script></body></html>

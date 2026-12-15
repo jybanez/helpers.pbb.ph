@@ -270,3 +270,26 @@
   padding: 0;
   box-shadow: none;
 }
+
+/* Playback extensions share the Audio Player renderer without changing legacy layout. */
+.ui-audio-player-volume-controls { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ui-audio-player-volume-controls[hidden], .ui-audio-player-status[hidden], .ui-audio-player-restart[hidden] { display: none; }
+.ui-audio-player-volume { width: 100px; min-width: 60px; accent-color: var(--ui-accent, #ffc341); }
+.ui-audio-player-status { color: var(--ui-muted, #9fb2d8); font: 12px/1.4 var(--ui-font, system-ui); }
+.ui-audio-player.is-compact .ui-audio-player-volume-controls { grid-column: 1 / -1; grid-row: 2; justify-content: end; }
+.ui-audio-player.is-compact .ui-audio-player-status { grid-column: 1 / -1; grid-row: 3; }
+.ui-media-player { min-width: 0; }
+.ui-media-player .ui-audio-player-buttons { gap: 4px; }
+.ui-media-player.is-compact .ui-audio-player-toggle, .ui-media-player .ui-audio-player-restart { min-width: 44px; min-height: 44px; padding: 8px; }
+.ui-media-player input[type=range] { min-height: 32px; }
+@media (max-width: 480px) {
+  .ui-media-player.is-compact { grid-template-columns: auto minmax(0, 1fr); }
+  .ui-media-player.is-compact .ui-audio-player-time { grid-column: 2; grid-row: 1; justify-self: end; }
+  .ui-media-player.is-compact .ui-audio-player-seek { grid-column: 1 / -1; grid-row: 2; }
+  .ui-media-player.is-compact .ui-audio-player-volume-controls { grid-row: 3; }
+  .ui-media-player.is-compact .ui-audio-player-status { grid-row: 4; }
+}
+
+.ui-video-player { display: grid; gap: 8px; min-width: 0; }
+.ui-video-player > video { display: block; width: 100%; max-height: 70vh; background: #000; object-fit: contain; }
+.ui-video-player-controls { min-width: 0; }

@@ -1,4 +1,4 @@
-import { createAudioTimeline } from "./ui.audio.timeline.js?v=0.21.272";
+import { createAudioTimeline } from "./ui.audio.timeline.js?v=0.21.346";
 
 const DEFAULT_OPTIONS = {
   className: "",
