@@ -20,7 +20,7 @@ const UI_DEVICE_PRIMER_REV = "0.21.235";
 const UI_GAME_REV = "0.21.112";
 const UI_INSPECTION_REV = "0.21.1";
 const UI_TIMELINE_REV = "0.21.299";
-const UI_BUNDLE_REV = "0.21.346";
+const UI_BUNDLE_REV = "0.21.347";
 const UI_GAME_BUNDLE_REV = "0.21.315";
 const UI_INSPECTION_BUNDLE_REV = "0.21.1";
 const UI_BUNDLE_JS = `../../dist/helpers.ui.bundle.min.js?v=${UI_BUNDLE_REV}`;
@@ -689,6 +689,12 @@ export const DEFAULT_COMPONENT_REGISTRY = {
     deps: ["ui.media.strip", "ui.audio.player", "ui.progress"],
     export: "createChatUploadQueue",
   },
+  "ui.accordion": {
+    js: "./ui.accordion.js?v=0.21.347",
+    css: [UI_TOKENS_CSS, "../../css/ui/ui.accordion.css?v=0.21.347"],
+    deps: [],
+    export: "createAccordion",
+  },
   "ui.tabs": {
     js: `./ui.tabs.js?v=${UI_TABS_REV}`,
     css: [UI_TOKENS_CSS, UI_COMPONENTS_CSS, `../../css/ui/ui.tabs.css?v=${UI_TABS_REV}`],
@@ -1045,6 +1051,7 @@ export const DEFAULT_COMPONENT_GROUPS = {
     "ui.number.stepper",
     "ui.splitter",
     "ui.navigation.stack",
+    "ui.accordion",
     "ui.tabs",
     "ui.strips",
   ],
