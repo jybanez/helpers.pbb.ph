@@ -213,6 +213,7 @@ const DEMO_GROUPS = [
       { href: "./demo.badges.html", label: "Badges" },
       { href: "./demo.icons.html", label: "Icons" },
       { href: "./demo.tabs.html", label: "Tabs" },
+      { href: "./demo.accordion.html", label: "Accordion" },
       { href: "./demo.strips.html", label: "Strips" },
       { href: "./demo.progress.html", label: "Progress" },
       { href: "./demo.empty.state.html", label: "Empty State" },

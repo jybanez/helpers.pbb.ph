@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accordion Demo</title>
+  <link rel="stylesheet" href="../css/demo/demo.shell.css">
+  <script type="module" src="../js/demo/demo.shell.js"></script>
+  <style>
+    main.page { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .settings { display: grid; gap: 12px; margin-block: 16px; }
+    .settings label, .accordion-fields { display: grid; gap: 8px; }
+    .accordion-fields input, .accordion-fields textarea { min-width: 0; max-width: 100%; }
+    main.page.is-narrow { max-width: 360px !important; }
+  </style>
+</head>
+<body class="demo-shell-sidebar">
+  <main class="page">
+    <h1>Accordion</h1>
+    <div class="settings">
+      <label>Card Type <select id="card-type"><option value="video">Video</option><option value="image">Image</option></select></label>
+      <label>Demo width <select id="demo-width"><option value="desktop">Desktop</option><option value="narrow">Narrow</option></select></label>
+      <button type="button" id="open-text" class="ui-button">Open Text settings</button>
+    </div>
+    <div id="settings-accordion"></div>
+    <p id="feedback" role="status"></p>
+    <template id="text-fields">
+      <div class="accordion-fields">
+        <label>Quote text <textarea rows="3">Make room for what matters.</textarea></label>
+        <label>Attribution <input value="Example author"></label>
+      </div>
+    </template>
+    <template id="video-fields">
+      <div class="accordion-fields">
+        <label>Video file <input type="file" accept="video/*"></label>
+        <button type="button" id="upload" class="ui-button">Upload</button>
+      </div>
+    </template>
+  </main>
+  <script type="module">
+    import { uiLoader } from "../js/ui/ui.loader.js";
+    const feedback = document.querySelector("#feedback");
+    try {
+      const loader = new URLSearchParams(location.search).has("bundle")
+        ? (await import("../dist/helpers.ui.bundle.min.js")).uiLoader
+        : uiLoader;
+      const createAccordion = await loader.get("ui.accordion");
+      const accordion = createAccordion(document.querySelector("#settings-accordion"), {
+        initialOpenId: "text",
+        items: [
+          { id: "text", label: "Text", summary: "Quote and attribution", content: document.querySelector("#text-fields").content.cloneNode(true) },
+          { id: "video", label: "Video", summary: "Background video", content: document.querySelector("#video-fields").content.cloneNode(true) }
+        ]
+      });
+      document.querySelector("#card-type").addEventListener("change", event => {
+        accordion.setHidden("video", event.target.value !== "video");
+      });
+      document.querySelector("#demo-width").addEventListener("change", event => {
+        document.querySelector("main.page").classList.toggle("is-narrow", event.target.value === "narrow");
+      });
+      document.querySelector("#open-text").addEventListener("click", () => accordion.open("text"));
+      document.querySelector("#upload").addEventListener("click", () => {
+        feedback.textContent = "Upload action invoked in the demo.";
+      });
+    } catch (error) {
+      feedback.textContent = error.message;
+    }
+  </script>
+</body>
+</html>
