@@ -27,19 +27,21 @@
 .ui-switch-track {
   position: relative;
   box-sizing: border-box;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  justify-content: end;
+  text-align: end;
   order: 1;
-  flex: none;
+  flex: 0 1 auto;
   margin-inline-start: auto;
-  inline-size: 58px;
+  min-inline-size: 58px;
+  max-inline-size: min(65%, 14rem);
   block-size: 25px;
-  padding-inline: 6px;
-  border: 1px solid var(--ui-border-strong, #75839d);
+  padding-inline: 24px 6px;
+  border: 1px solid var(--ui-switch-off-border, var(--ui-border-strong, #75839d));
   border-radius: 999px;
-  background: var(--ui-bg, #0d1523);
-  color: var(--ui-text, #edf2ff);
+  background-color: var(--ui-switch-off-track, var(--ui-bg, #0d1523));
+  color: var(--ui-switch-off-text, var(--ui-text, #edf2ff));
   font: 700 10px/1 var(--ui-font, system-ui);
   transition: background-color 150ms ease, border-color 150ms ease;
 }
@@ -51,28 +53,45 @@
   inline-size: 17px;
   block-size: 17px;
   border-radius: 50%;
-  background: currentColor;
+  background-color: var(--ui-switch-off-thumb, var(--ui-text, #edf2ff));
   content: "";
   transition: inset-inline-start 150ms ease;
 }
 
 .ui-switch-on,
+.ui-switch-off {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-switch-on,
 .ui-switch:has(.ui-switch-input:checked) > .ui-switch-track > .ui-switch-off {
-  display: none;
+  visibility: hidden;
 }
 
 .ui-switch:has(.ui-switch-input:checked) > .ui-switch-track {
-  justify-content: start;
-  background: color-mix(in srgb, var(--ui-accent, #6f9cff) 25%, var(--ui-bg, #0d1523));
-  border-color: var(--ui-accent, #6f9cff);
+  text-align: start;
+  padding-inline: 6px 24px;
+  background-color: var(--ui-switch-on-track, color-mix(in srgb, var(--ui-accent, #6f9cff) 25%, var(--ui-bg, #0d1523)));
+  color: var(--ui-switch-on-text, var(--ui-text, #edf2ff));
+  border-color: var(--ui-switch-on-border, var(--ui-accent, #6f9cff));
 }
 
 .ui-switch:has(.ui-switch-input:checked) > .ui-switch-track::before {
   inset-inline-start: calc(100% - 20px);
+  background-color: var(--ui-switch-on-thumb, var(--ui-text, #edf2ff));
 }
 
 .ui-switch:has(.ui-switch-input:checked) > .ui-switch-track > .ui-switch-on {
-  display: inline;
+  visibility: visible;
+}
+
+.ui-switch > .ui-switch-track-textless,
+.ui-switch:has(.ui-switch-input:checked) > .ui-switch-track-textless {
+  min-inline-size: 44px;
+  padding-inline: 0;
 }
 
 .ui-switch:has(.ui-switch-input:focus-visible) > .ui-switch-track {

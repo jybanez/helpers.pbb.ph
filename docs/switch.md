@@ -30,3 +30,23 @@ tri-state controls.
 The demo at `demos/demo.switch.html` includes enabled and disabled states,
 including a checked disabled field. Use the shared theme selector to compare
 light and dark. Append `?bundle` to exercise the standalone build.
+
+### Appearance options
+
+Pass options as the second argument on the first call.
+
+```js
+createSwitch(input, {
+  onLabel: "Live",
+  offLabel: "Paused",
+  onColors: { track: "#146c43", border: "#198754", text: "#fff", thumb: "#fff" },
+  offColors: { track: "#563470", border: "#9361bc", text: "#fff", thumb: "#fff" }
+});
+createSwitch(otherInput, { showLabels: false });
+```
+
+Labels default to ON and OFF. An empty string omits one state label, and
+`showLabels: false` uses a thumb-only track. Use short words for narrow layouts.
+Each color is optional and accepts a CSS color, including a CSS variable.
+Choose text and thumb colors that contrast with each custom track. The checkbox
+caption supplies its accessible name in every appearance.
