@@ -205,6 +205,7 @@ const DEMO_GROUPS = [
       { href: "./demo.toggle.button.html", label: "Toggle Button" },
       { href: "./demo.toggle.group.html", label: "Toggle Group" },
       { href: "./demo.checkbox.html", label: "Checkbox" },
+      { href: "./demo.switch.html", label: "Switch" },
       { href: "./demo.checkbox.group.html", label: "Checkbox Group" },
       { href: "./demo.combobox.html", label: "Combobox" },
       { href: "./demo.number.stepper.html", label: "Number Stepper" },
