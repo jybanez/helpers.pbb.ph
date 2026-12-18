@@ -5,24 +5,74 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Switch Demo</title>
   <link rel="stylesheet" href="../css/demo/demo.shell.css">
-  <script type="module" src="../js/demo/demo.shell.js"></script>
+  <link rel="stylesheet" href="../css/ui/ui.components.css?v=0.21.234">
   <style>
-    main.page { max-width: 420px; margin: 0 auto; padding: 16px; }
-    #switches { display: grid; gap: 8px; }
-    #feedback { color: var(--ui-muted); }
+    body { margin: 0; padding: 24px; background: #0c1017; color: #d7e0f4; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
+    .page { max-width: 1100px; margin: 0 auto; display: grid; gap: 14px; }
+    .panel { border: 1px solid #263146; border-radius: 8px; background: #111826; padding: 14px; display: grid; gap: 12px; }
+    #switches { display: grid; gap: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .muted { margin: 0; color: #9fb2d8; font-size: 13px; line-height: 1.45; }
+    .host { border: 1px solid #2b3750; border-radius: 8px; padding: 12px; background: #0b1220; display: grid; gap: 12px; }
+    .log, pre:not(.log) { margin: 0; white-space: pre-wrap; font-size: 12px; font-family: Consolas, "Courier New", monospace; border: 1px solid #2b3750; border-radius: 8px; background: #0b1220; padding: 10px; overflow: auto; }
+    .log { color: #b2c2e5; min-height: 180px; }
   </style>
+  <script>
+    window.demoMeta = {
+      title: "Switch",
+      overview: "Compact ON/OFF presentation for a native checkbox.",
+      useWhen: ["Use a switch for a binary setting such as a guide or an audiograph."],
+      avoidWhen: ["Use the standard Checkbox for mixed or indeterminate states."],
+      description: "The switch styles the existing checkbox and its associated wrapping label. Space toggles the focused input, and disabled checked fields still display ON.",
+      constructor: [
+        { factory: "<code>createSwitch(input)</code>", arguments: "Native checkbox inside its associated label", returns: "Switch instance" }
+      ],
+      options: [
+        { option: "<code>input.checked</code>", default: "<code>false</code>", description: "Native checked state that controls the ON/OFF display." },
+        { option: "<code>input.disabled</code>", default: "<code>false</code>", description: "Prevents interaction while keeping the checked state visible." },
+        { option: "<code>input.hidden</code>", default: "<code>false</code>", description: "Hides the switch row." }
+      ],
+      properties: [
+        { property: "<code>input</code>", description: "The original checkbox element." },
+        { property: "<code>element</code>", description: "The associated label containing the switch." }
+      ],
+      events: [
+        { event: "<code>change</code>", arguments: "Native Event", returns: "Listen on the original checkbox or its form." }
+      ],
+      methods: [
+        { method: "<code>destroy()</code>", arguments: "none", returns: "Removes the switch presentation." }
+      ]
+    };
+  </script>
+  <script type="module" src="../js/demo/demo.shell.js"></script>
 </head>
 <body class="demo-shell-sidebar">
   <main class="page">
-    <h1>Switch</h1>
-    <form id="switches">
-      <label><input name="guide" type="checkbox" checked> Reserved-space guide</label>
-      <label><input name="graph" type="checkbox"> Audiograph</label>
-      <label><input name="author" type="checkbox" checked disabled> Author attribution (required)</label>
-      <label><input name="optional" type="checkbox" disabled> Optional attribution</label>
-      <button type="reset" class="ui-button">Reset form</button>
-    </form>
-    <p id="feedback" role="status"></p>
+    <section class="panel">
+      <h1 class="ui-title">Switch Demo</h1>
+      <p class="muted">Compact ON/OFF controls built on native checkboxes.</p>
+    </section>
+    <section class="panel">
+      <h2 class="ui-title">Enabled and Disabled States</h2>
+      <p class="muted">Click a label or press Space on a focused switch. Reset restores the initial form values.</p>
+      <form id="switches">
+        <div class="host">
+          <label><input name="guide" type="checkbox" checked> Reserved-space guide</label>
+          <label><input name="graph" type="checkbox"> Audiograph</label>
+          <label><input name="author" type="checkbox" checked disabled> Author attribution (required)</label>
+          <label><input name="optional" type="checkbox" disabled> Optional attribution</label>
+        </div>
+        <div class="row">
+          <button type="reset" class="ui-button" disabled>Reset form</button>
+        </div>
+      </form>
+      <pre>const createSwitch = await uiLoader.get("ui.switch");
+const control = createSwitch(form.elements.graph);
+control.input.addEventListener("change", event =&gt; {
+  console.log(event.target.checked);
+});</pre>
+      <pre id="feedback" class="log" role="status">No events yet.</pre>
+    </section>
   </main>
   <script type="module">
     import { uiLoader } from "../js/ui/ui.loader.js";
@@ -34,6 +84,10 @@
         : uiLoader;
       const createSwitch = await loader.get("ui.switch");
       for (const input of form.querySelectorAll("input[type=checkbox]")) createSwitch(input);
+      form.querySelector("button").disabled = false;
+      form.addEventListener("reset", () => {
+        feedback.textContent = "Form reset to its initial values.";
+      });
       form.addEventListener("change", event => {
         feedback.textContent = event.target.name + (event.target.checked ? " enabled" : " disabled");
       });
