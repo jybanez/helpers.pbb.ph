@@ -25,9 +25,12 @@
       avoidWhen: ["Use the standard Checkbox for mixed or indeterminate states."],
       description: "The switch styles the existing checkbox and its associated wrapping label. Space toggles the focused input, and disabled checked fields still display ON.",
       constructor: [
-        { factory: "<code>createSwitch(input)</code>", arguments: "Native checkbox inside its associated label", returns: "Switch instance" }
+        { factory: "<code>createSwitch(input, options?)</code>", arguments: "Native checkbox inside its associated label and optional appearance settings", returns: "Switch instance" }
       ],
       options: [
+        { option: "<code>showLabels</code>", default: "<code>true</code>", description: "Show or hide the state text inside the track." },
+        { option: "<code>onLabel / offLabel</code>", default: "<code>ON / OFF</code>", description: "Replace either state label. Use an empty string to omit just that state." },
+        { option: "<code>onColors / offColors</code>", default: "Theme defaults", description: "Set any of track, border, text and thumb with CSS color values." },
         { option: "<code>input.checked</code>", default: "<code>false</code>", description: "Native checked state that controls the ON/OFF display." },
         { option: "<code>input.disabled</code>", default: "<code>false</code>", description: "Prevents interaction while keeping the checked state visible." },
         { option: "<code>input.hidden</code>", default: "<code>false</code>", description: "Hides the switch row." }
@@ -61,13 +64,21 @@
           <label><input name="graph" type="checkbox"> Audiograph</label>
           <label><input name="author" type="checkbox" checked disabled> Author attribution (required)</label>
           <label><input name="optional" type="checkbox" disabled> Optional attribution</label>
+          <label><input name="preview" type="checkbox"> Live preview (custom appearance)</label>
+          <label><input name="guides" type="checkbox"> Layout guides (thumb only)</label>
         </div>
         <div class="row">
           <button type="reset" class="ui-button" disabled>Reset form</button>
         </div>
       </form>
       <pre>const createSwitch = await uiLoader.get("ui.switch");
-const control = createSwitch(form.elements.graph);
+const control = createSwitch(form.elements.preview, {
+  onLabel: "Live",
+  offLabel: "Paused",
+  onColors: { track: "#146c43", border: "#198754", text: "#fff", thumb: "#fff" },
+  offColors: { track: "#563470", border: "#9361bc", text: "#fff", thumb: "#fff" }
+});
+createSwitch(form.elements.guides, { showLabels: false });
 control.input.addEventListener("change", event =&gt; {
   console.log(event.target.checked);
 });</pre>
@@ -83,7 +94,18 @@ control.input.addEventListener("change", event =&gt; {
         ? (await import("../dist/helpers.ui.bundle.min.js")).uiLoader
         : uiLoader;
       const createSwitch = await loader.get("ui.switch");
-      for (const input of form.querySelectorAll("input[type=checkbox]")) createSwitch(input);
+      const appearance = {
+        preview: {
+          onLabel: "Live",
+          offLabel: "Paused",
+          onColors: { track: "#146c43", border: "#198754", text: "#fff", thumb: "#fff" },
+          offColors: { track: "#563470", border: "#9361bc", text: "#fff", thumb: "#fff" },
+        },
+        guides: { showLabels: false },
+      };
+      for (const input of form.querySelectorAll("input[type=checkbox]")) {
+        createSwitch(input, appearance[input.name]);
+      }
       form.querySelector("button").disabled = false;
       form.addEventListener("reset", () => {
         feedback.textContent = "Form reset to its initial values.";
